@@ -1,0 +1,156 @@
+{
+  "data": {
+    "type": "Evolución de la demanda",
+    "id": "dem1",
+    "attributes": {
+      "title": "Evolución de la demanda",
+      "last-update": "2025-01-28T16:56:22.000+01:00",
+      "description": null
+    },
+    "meta": {
+      "cache-control": {
+        "cache": "HIT",
+        "expireAt": "2027-01-19T19:08:05"
+      }
+    }
+  },
+  "included": [
+    {
+      "type": "Demand",
+      "id": "10297",
+      "groupId": null,
+      "attributes": {
+        "title": "Demand",
+        "description": null,
+        "color": "#ffea00",
+        "icon": null,
+        "type": null,
+        "magnitude": null,
+        "composite": false,
+        "last-update": "2025-01-28T16:56:22.000+01:00",
+        "values": [
+          {
+            "value": 24231.95,
+            "percentage": 1,
+            "datetime": "2024-01-15T00:00:00.000+01:00"
+          },
+          {
+            "value": 22758.479,
+            "percentage": 1,
+            "datetime": "2024-01-15T01:00:00.000+01:00"
+          },
+          {
+            "value": 21834.814,
+            "percentage": 1,
+            "datetime": "2024-01-15T02:00:00.000+01:00"
+          },
+          {
+            "value": 21458.906,
+            "percentage": 1,
+            "datetime": "2024-01-15T03:00:00.000+01:00"
+          },
+          {
+            "value": 21466.687,
+            "percentage": 1,
+            "datetime": "2024-01-15T04:00:00.000+01:00"
+          },
+          {
+            "value": 22436.521,
+            "percentage": 1,
+            "datetime": "2024-01-15T05:00:00.000+01:00"
+          },
+          {
+            "value": 25936.332,
+            "percentage": 1,
+            "datetime": "2024-01-15T06:00:00.000+01:00"
+          },
+          {
+            "value": 30750.331,
+            "percentage": 1,
+            "datetime": "2024-01-15T07:00:00.000+01:00"
+          },
+          {
+            "value": 33487.921,
+            "percentage": 1,
+            "datetime": "2024-01-15T08:00:00.000+01:00"
+          },
+          {
+            "value": 34274.772,
+            "percentage": 1,
+            "datetime": "2024-01-15T09:00:00.000+01:00"
+          },
+          {
+            "value": 34705.97300000001,
+            "percentage": 1,
+            "datetime": "2024-01-15T10:00:00.000+01:00"
+          },
+          {
+            "value": 34622.874,
+            "percentage": 1,
+            "datetime": "2024-01-15T11:00:00.000+01:00"
+          },
+          {
+            "value": 34507.696,
+            "percentage": 1,
+            "datetime": "2024-01-15T12:00:00.000+01:00"
+          },
+          {
+            "value": 34612.635,
+            "percentage": 1,
+            "datetime": "2024-01-15T13:00:00.000+01:00"
+          },
+          {
+            "value": 34118.38400000001,
+            "percentage": 1,
+            "datetime": "2024-01-15T14:00:00.000+01:00"
+          },
+          {
+            "value": 33374.598,
+            "percentage": 1,
+            "datetime": "2024-01-15T15:00:00.000+01:00"
+          },
+          {
+            "value": 32947.27200000002,
+            "percentage": 1,
+            "datetime": "2024-01-15T16:00:00.000+01:00"
+          },
+          {
+            "value": 33086.747,
+            "percentage": 1,
+            "datetime": "2024-01-15T17:00:00.000+01:00"
+          },
+          {
+            "value": 34284.80100000001,
+            "percentage": 1,
+            "datetime": "2024-01-15T18:00:00.000+01:00"
+          },
+          {
+            "value": 35248.53899999999,
+            "percentage": 1,
+            "datetime": "2024-01-15T19:00:00.000+01:00"
+          },
+          {
+            "value": 35736.368,
+            "percentage": 1,
+            "datetime": "2024-01-15T20:00:00.000+01:00"
+          },
+          {
+            "value": 34574.14,
+            "percentage": 1,
+            "datetime": "2024-01-15T21:00:00.000+01:00"
+          },
+          {
+            "value": 31102.45400000001,
+            "percentage": 1,
+            "datetime": "2024-01-15T22:00:00.000+01:00"
+          },
+          {
+            "value": 27810.58500000001,
+            "percentage": 1,
+            "datetime": "2024-01-15T23:00:00.000+01:00"
+          }
+        ]
+      }
+    }
+  ]
+}

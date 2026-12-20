@@ -30,7 +30,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 
 ### Milestones (update the status as we go)
 - [x] M0 Skeleton (repo, tooling, README)
-- [ ] M1 Explore the API, document the data contract
+- [x] M1 Explore the API, document the data contract (`docs/data-contract.md`)
 - [ ] M2 Ingestion without Airflow + tests
 - [ ] M3 Docker Compose + Airflow ingest DAG + backfill
 - [ ] M4 dbt sources + staging + tests + freshness

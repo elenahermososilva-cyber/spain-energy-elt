@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "status": "502",
+      "title": "Internal error",
+      "detail": "The requested data is currently unavailable. Please try again later.",
+      "description": "There are no data for the selected filters."
+    }
+  ]
+}
