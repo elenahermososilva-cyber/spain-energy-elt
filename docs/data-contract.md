@@ -243,7 +243,9 @@ HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters. Fixture
 5. **Raw fidelity**: the landing zone and `raw` store the response body untouched; all
    flattening, typing, unit handling and time-zone conversion happen in dbt.
 
-## Data quality expectations (dbt tests, milestone M4)
+## Data quality expectations
+
+Implemented as dbt tests in `dbt/energy` (REE checks in M4; the weather ones arrive with M5).
 
 - Unique keys: (series id, timestamp UTC) for hourly datasets; (series id, date) for the balance;
   (city, timestamp UTC) for weather.
