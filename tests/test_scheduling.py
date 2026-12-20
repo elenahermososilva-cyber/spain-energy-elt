@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from energy_pipeline.pipeline import IngestionResult
-from energy_pipeline.scheduling import ingestion_window, require_data
+from energy_pipeline.scheduling import ingestion_window, require_data, window_for_run
 
 
 def test_a_run_targets_two_days_before_and_looks_back() -> None:
@@ -32,3 +32,10 @@ def test_missing_target_day_fails_the_run_but_older_gaps_do_not() -> None:
     require_data(result, date(2024, 1, 15))
     with pytest.raises(RuntimeError, match="2024-01-10"):
         require_data(result, date(2024, 1, 10))
+
+
+def test_a_backfill_run_ingests_only_its_own_day() -> None:
+    run_at = datetime(2024, 3, 3, 11, 0, tzinfo=UTC)
+
+    assert window_for_run(run_at, "scheduled") == (date(2024, 2, 23), date(2024, 3, 1))
+    assert window_for_run(run_at, "backfill") == (date(2024, 3, 1), date(2024, 3, 1))

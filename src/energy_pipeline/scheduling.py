@@ -18,6 +18,12 @@ def ingestion_window(run_at: datetime, *, lookback_days: int) -> tuple[date, dat
     return target - timedelta(days=lookback_days), target
 
 
+def window_for_run(run_at: datetime, run_type: str) -> tuple[date, date]:
+    """Days to ingest for a DAG run. A backfill covers every day itself, so it does not
+    repeat the look-back of the previous week in each run."""
+    return ingestion_window(run_at, lookback_days=0 if run_type == "backfill" else LOOKBACK_DAYS)
+
+
 def require_data(result: IngestionResult, day: date) -> None:
     """Fail if ``day`` had no data, so that the orchestrator retries later."""
     if day in result.no_data:
