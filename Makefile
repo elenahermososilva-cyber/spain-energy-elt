@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help install env lint format test test-integration test-cov test-dags \
-	db-up up down ps logs backfill ingest dbt-deps dbt-build dbt-test dbt-freshness \
+	db-up up down ps logs backfill ingest dbt-deps dbt-build dbt-test dbt-freshness dbt-docs dbt-docs-serve \
 	pre-commit check
 
 help: ## Show this help
@@ -80,6 +80,12 @@ dbt-test: db-up dbt-deps ## Run only the dbt tests
 
 dbt-freshness: db-up dbt-deps ## Check that the raw tables are recent
 	uv run python scripts/run_dbt.py source freshness
+
+dbt-docs: dbt-deps ## Generate the dbt documentation (docs and lineage graph)
+	uv run python scripts/run_dbt.py docs generate
+
+dbt-docs-serve: dbt-docs ## Serve the dbt documentation at http://localhost:8081
+	uv run python scripts/run_dbt.py docs serve --port 8081
 
 pre-commit: ## Run every pre-commit hook on all files
 	uv run pre-commit run --all-files

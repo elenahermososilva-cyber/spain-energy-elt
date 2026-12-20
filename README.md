@@ -104,15 +104,20 @@ Re-running any command replaces those days instead of duplicating them
 ## Data transformation and quality
 
 dbt flattens the raw JSON into typed `staging` views (`stg_ree__demand`, `stg_ree__prices`,
-`stg_ree__balance`). All timestamps are exact instants (`timestamptz`), so the 23- and 25-hour
+`stg_ree__balance`, `stg_open_meteo__weather_hourly`). `intermediate` models aggregate the
+prices to hours, average the 8 cities into one population-weighted weather series and join
+everything by hour. `marts` expose `fct_energy_hourly` and `fct_energy_daily` (incremental),
+`fct_generation_daily`, `dim_date` and `dim_technology`
+([ADR 0005](docs/adr/0005-marts-grain-and-incremental-strategy.md)). All timestamps are exact instants (`timestamptz`), so the 23- and 25-hour
 days of the clock changes are handled correctly ([ADR 0003](docs/adr/0003-timestamps-as-instants.md)).
 
 ```bash
 make dbt-build       # models + tests
 make dbt-freshness   # is the raw data recent?
+make dbt-docs-serve  # documentation and lineage graph at http://localhost:8081
 ```
 
-What is checked (48 tests):
+What is checked (over 120 tests):
 
 - **Keys and types**: unique grain, not null, accepted values, plausible ranges
   (prices between -500 and 5,000 EUR/MWh, demand > 0).
@@ -120,6 +125,10 @@ What is checked (48 tests):
   computed by the database from the time zone rules.
 - **Reconciliation between endpoints**: the sum of the hourly demand equals the daily balance,
   and renewable + non-renewable generation equals the total.
+- **Weather**: plausible ranges per variable, one row per city and hour, every city key known,
+  and all 8 cities present in every hour.
+- **Marts**: unique grain, every day and technology exists in its dimension, and each day has
+  exactly as many hours of demand as the calendar says.
 - **Freshness**: `raw` tables are warned after 26 h and fail after 48 h without new data.
 
 ## Repository layout
@@ -144,7 +153,7 @@ What is checked (48 tests):
 - [x] M2 — Ingestion (no Airflow) with tests
 - [x] M3 — Docker Compose + Airflow ingestion DAG + backfill
 - [x] M4 — dbt sources, staging models, tests and freshness
-- [ ] M5 — Weather source, intermediate and incremental marts, dbt docs
+- [x] M5 — Weather source, intermediate and incremental marts, dbt docs
 - [ ] M6 — dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets
 - [ ] M7 — CI with GitHub Actions
 - [ ] M8 — Showcase: diagrams, ADRs, screenshots, dbt docs on GitHub Pages

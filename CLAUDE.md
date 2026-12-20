@@ -34,7 +34,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - [x] M2 Ingestion without Airflow + tests
 - [x] M3 Docker Compose + Airflow ingest DAG + backfill
 - [x] M4 dbt sources + staging + tests + freshness
-- [ ] M5 Weather source + intermediate + incremental marts + dbt docs (M5a weather ingestion done; M5b dbt models pending)
+- [x] M5 Weather source + intermediate + incremental marts + dbt docs
 - [ ] M6 dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets
 - [ ] M7 CI with GitHub Actions
 - [ ] M8 Showcase: diagram, ADRs, screenshots, dbt docs on GitHub Pages
@@ -49,7 +49,7 @@ Run `make help` for the full list. On Windows, GNU make runs recipes with cmd.ex
 - `make db-up` — only the Postgres warehouse (port 5433); also creates/updates the `raw` tables
 - `make test-dags` — DAG integrity tests inside the Airflow image
 - `make backfill [DAG=ingest_weather] FROM=YYYY-MM-DD TO=YYYY-MM-DD` — load history through Airflow
-- `make dbt-build` / `dbt-test` / `dbt-freshness` / `dbt-deps` — dbt (runs `scripts/run_dbt.py`, which loads `.env`)
+- `make dbt-build` / `dbt-test` / `dbt-freshness` / `dbt-deps` / `dbt-docs` / `dbt-docs-serve` — dbt (runs `scripts/run_dbt.py`, which loads `.env`)
 - `make ingest DATASET=demand|prices|balance|weather START=YYYY-MM-DD [END=]` — run the ingestion
 - `make pre-commit` — run all pre-commit hooks on every file
 - `make check` — lint + tests (what CI runs)
