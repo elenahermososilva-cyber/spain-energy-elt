@@ -34,10 +34,11 @@ test-cov: db-up ## Run all tests with a coverage report
 env: ## Create or complete .env, generating local secrets
 	uv run python scripts/init_env.py
 
-db-up: env ## Start only the Postgres warehouse
+db-up: env ## Start only the Postgres warehouse and create the raw schema
 	docker compose up -d --wait warehouse
+	uv run energy-pipeline init-db
 
-up: env ## Build and start Airflow and the warehouse (UI: http://localhost:8080)
+up: db-up ## Build and start Airflow and the warehouse (UI: http://localhost:8080)
 	docker compose build airflow-init
 	docker compose up -d --wait airflow-apiserver airflow-scheduler airflow-dag-processor airflow-triggerer
 
@@ -53,18 +54,20 @@ logs: ## Follow the Airflow logs
 test-dags: env ## Check that the DAGs import and follow the rules (inside Docker)
 	docker compose run --rm --build dag-tests
 
-# Usage: make backfill FROM=2025-01-01 TO=2025-01-31 (data days, both included)
-backfill: ## Load history through Airflow: FROM= TO=
-	$(if $(and $(FROM),$(TO)),,$(error Usage: make backfill FROM=YYYY-MM-DD TO=YYYY-MM-DD))
-	uv run python scripts/backfill.py $(FROM) $(TO)
+# Usage: make backfill [DAG=ingest_weather] FROM=2025-01-01 TO=2025-01-31 (data days, both included)
+DAG ?= ingest_ree
+
+backfill: ## Load history through Airflow: [DAG=ingest_ree|ingest_weather] FROM= TO=
+	$(if $(and $(FROM),$(TO)),,$(error Usage: make backfill [DAG=ingest_weather] FROM=YYYY-MM-DD TO=YYYY-MM-DD))
+	uv run python scripts/backfill.py $(DAG) $(FROM) $(TO)
 
 # Usage: make ingest DATASET=prices START=2024-01-01 END=2024-01-07
 DATASET ?= demand
 END ?= $(START)
 
-ingest: db-up ## Ingest a REE dataset: DATASET=demand|prices|balance START= [END=]
+ingest: db-up ## Ingest a dataset: DATASET=demand|prices|balance|weather START= [END=]
 	$(if $(START),,$(error Usage: make ingest DATASET=demand START=YYYY-MM-DD [END=YYYY-MM-DD]))
-	uv run energy-pipeline ingest ree $(DATASET) --start $(START) --end $(END)
+	uv run energy-pipeline ingest $(if $(filter weather,$(DATASET)),weather,ree $(DATASET)) --start $(START) --end $(END)
 
 dbt-deps: ## Install the dbt packages (dbt_utils, dbt_expectations)
 	uv run python scripts/run_dbt.py deps

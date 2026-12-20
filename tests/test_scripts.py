@@ -16,16 +16,30 @@ def load(name: str):
     return module
 
 
-def test_backfill_run_dates_are_shifted_by_the_publication_lag() -> None:
-    command = load("backfill").backfill_command(date(2024, 2, 28), date(2024, 2, 29))
+def option(command: list[str], name: str) -> str:
+    return command[command.index(name) + 1]
 
-    assert command[command.index("--from-date") + 1] == "2024-03-01T00:00:00"
-    assert command[command.index("--to-date") + 1] == "2024-03-02T23:59:59"
+
+def test_backfill_run_dates_are_shifted_by_the_publication_lag() -> None:
+    command = load("backfill").backfill_command("ingest_ree", date(2024, 2, 28), date(2024, 2, 29))
+
+    assert option(command, "--from-date") == "2024-03-01T00:00:00"
+    assert option(command, "--to-date") == "2024-03-02T23:59:59"
+    assert option(command, "--max-active-runs") == "3"
+
+
+def test_weather_backfill_starts_one_day_earlier_and_runs_one_at_a_time() -> None:
+    command = load("backfill").backfill_command(
+        "ingest_weather", date(2024, 2, 28), date(2024, 2, 29)
+    )
+
+    assert option(command, "--from-date") == "2024-02-29T00:00:00"
+    assert option(command, "--max-active-runs") == "1"
 
 
 def test_backfill_rejects_inverted_ranges() -> None:
     with pytest.raises(ValueError, match="before FROM"):
-        load("backfill").backfill_command(date(2024, 1, 2), date(2024, 1, 1))
+        load("backfill").backfill_command("ingest_ree", date(2024, 1, 2), date(2024, 1, 1))
 
 
 def test_env_file_is_completed_without_touching_existing_values() -> None:

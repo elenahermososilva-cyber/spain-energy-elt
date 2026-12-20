@@ -36,3 +36,11 @@ def test_ree_dag_has_one_task_per_dataset(dagbag) -> None:
 
     assert sorted(dag.task_ids) == ["balance", "demand", "prices"]
     assert not dag.catchup
+
+
+def test_weather_dag_runs_one_at_a_time_to_respect_the_api_limits(dagbag) -> None:
+    dag = dagbag.dags["ingest_weather"]
+
+    assert dag.task_ids == ["weather"]
+    assert dag.max_active_runs == 1
+    assert not dag.catchup
