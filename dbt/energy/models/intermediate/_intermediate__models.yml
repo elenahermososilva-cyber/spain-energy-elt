@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: int_weather_weighted
+    description: >
+      Hourly weather of Spain: the cities averaged with population weights. Grain: one row
+      per hour.
+    columns:
+      - name: hour_start_at
+        description: Start of the hour (instant).
+        data_tests: [unique, not_null]
+      - name: locations_count
+        description: Cities that contributed to the hour. Always 8 when the data is complete.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [8]
+                quote: false
+      - name: temperature_c
+        description: Weighted air temperature at 2 m, in °C.
+        data_tests: [not_null]
+      - name: relative_humidity_pct
+        description: Weighted relative humidity, in %.
+      - name: cloud_cover_pct
+        description: Weighted cloud cover, in %.
+      - name: wind_speed_100m_kmh
+        description: Weighted wind speed at 100 m, in km/h.
+      - name: shortwave_radiation_wm2
+        description: Weighted solar radiation, in W/m².
+      - name: precipitation_mm
+        description: Weighted precipitation, in mm.
+
+  - name: int_prices_aggregated
+    description: >
+      Spot and PVPC prices with one value per hour, whatever the granularity of the source.
+    columns:
+      - name: hour_start_at
+        description: Start of the hour (instant).
+        data_tests: [unique, not_null]
+      - name: spot_price_eur_mwh
+        description: Average spot market price during the hour, in EUR/MWh.
+      - name: pvpc_price_eur_mwh
+        description: Average PVPC (regulated tariff) price during the hour, in EUR/MWh.
+
+  - name: int_energy_hourly_joined
+    description: >
+      Demand, prices and weather per hour. Grain: one row per hour of demand. Prices and
+      weather are null for hours they are not available yet.
+    columns:
+      - name: hour_start_at
+        description: Start of the hour (instant).
+        data_tests: [unique, not_null]
+      - name: local_date
+        description: Europe/Madrid calendar day of the hour.
+        data_tests: [not_null]
+      - name: demand_mwh
+        description: Demand at busbars during the hour, in MWh.
+        data_tests: [not_null]
+      - name: spot_price_eur_mwh
+        description: Spot market price, in EUR/MWh.
+      - name: pvpc_price_eur_mwh
+        description: PVPC price, in EUR/MWh.
+      - name: weather_locations_count
+        description: Cities behind the weather values (null when there is no weather).
+      - name: temperature_c
+        description: Weighted temperature, in °C.
+      - name: relative_humidity_pct
+        description: Weighted relative humidity, in %.
+      - name: cloud_cover_pct
+        description: Weighted cloud cover, in %.
+      - name: wind_speed_100m_kmh
+        description: Weighted wind speed at 100 m, in km/h.
+      - name: shortwave_radiation_wm2
+        description: Weighted solar radiation, in W/m².
+      - name: precipitation_mm
+        description: Weighted precipitation, in mm.
+
+  - name: int_generation_pivoted
+    description: >
+      Daily generation, one column per main technology. Grain: one row per local day.
+    columns:
+      - name: local_date
+        description: Europe/Madrid calendar day.
+        data_tests: [unique, not_null]
+      - name: renewable_mwh
+        description: Renewable generation subtotal published by REE.
+        data_tests: [not_null]
+      - name: non_renewable_mwh
+        description: Non-renewable generation subtotal published by REE.
+        data_tests: [not_null]
+      - name: total_generation_mwh
+        description: Total generation published by REE.
+        data_tests: [not_null]
+      - name: wind_mwh
+        description: Wind generation.
+      - name: solar_pv_mwh
+        description: Solar photovoltaic generation.
+      - name: hydro_mwh
+        description: Hydro generation.
+      - name: nuclear_mwh
+        description: Nuclear generation.
+      - name: combined_cycle_mwh
+        description: Combined cycle (gas) generation.
+      - name: coal_mwh
+        description: Coal generation.
+      - name: cogeneration_mwh
+        description: Cogeneration.
