@@ -1,0 +1,15 @@
+series_id,technology_name,is_renewable
+10288,Hydro,true
+10291,Wind,true
+1458,Solar photovoltaic,true
+1459,Thermal solar,true
+10513,Biofuels,true
+10295,Renewable waste,true
+10292,Other renewables,true
+1446,Nuclear,false
+1454,Combined cycle,false
+10289,Coal,false
+10293,Cogeneration,false
+10294,Non-renewable waste,false
+1451,Steam turbine,false
+10290,Fuel + Gas,false

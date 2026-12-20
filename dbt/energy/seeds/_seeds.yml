@@ -1,0 +1,48 @@
+version: 2
+
+seeds:
+  - name: weather_locations
+    description: >
+      The cities whose weather is averaged into one "Spain" series. `population` is the
+      approximate municipal population (rounded, INE) and is used only as a weight.
+      Keys must match `src/energy_pipeline/locations.py`.
+    config:
+      column_types:
+        location_key: text
+        city_name: text
+        population: integer
+    columns:
+      - name: location_key
+        description: Key sent by the ingestion in `raw.open_meteo_weather._locations`.
+        data_tests: [unique, not_null]
+      - name: city_name
+        description: Display name.
+        data_tests: [not_null]
+      - name: population
+        description: Approximate inhabitants, used as the weight of the city.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+
+  - name: technologies
+    description: >
+      Generation technologies of the REE balance (leaf series only, no subtotals), with the
+      renewable classification used by the marts.
+    config:
+      column_types:
+        series_id: text
+        technology_name: text
+        is_renewable: boolean
+    columns:
+      - name: series_id
+        description: REE series id.
+        data_tests: [unique, not_null]
+      - name: technology_name
+        description: Name as published by REE.
+        data_tests: [unique, not_null]
+      - name: is_renewable
+        description: Whether REE counts the technology as renewable.
+        data_tests: [not_null]
