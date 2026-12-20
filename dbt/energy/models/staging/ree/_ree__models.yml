@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: stg_ree__demand
+    description: >
+      Hourly electricity demand of the peninsular system (demand at busbars). Grain: one
+      row per series and hour. Timestamps are exact instants; `local_date` is the
+      Europe/Madrid calendar day (23, 24 or 25 hours long).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_id, period_start_at]
+    columns:
+      - name: series_id
+        description: REE series id. Always `10297` (demand at busbars) for this dataset.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["10297"]
+      - name: period_start_at
+        description: Start of the hour, as an exact instant (timestamptz).
+        data_tests: [not_null]
+      - name: local_date
+        description: Europe/Madrid calendar day of `period_start_at`.
+        data_tests: [not_null]
+      - name: demand_mwh
+        description: Energy demanded during the hour, in MWh.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: source_date
+        description: Day requested from the API (raw `_source_date`).
+        data_tests: [not_null]
+      - name: ingested_at
+        description: When the raw row was loaded.
+        data_tests: [not_null]
+
+  - name: stg_ree__prices
+    description: >
+      Electricity prices as delivered by REE. Grain: one row per price type and period. PVPC
+      is hourly; the spot market price is hourly in old data and quarter-hourly in recent
+      data (and repeated four times per hour for a transition period), so the number of
+      rows per day differs. Aggregate to hours before joining with other datasets.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [price_type, period_start_at]
+    columns:
+      - name: series_id
+        description: REE series id (`1001` PVPC, `600` spot market price).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["1001", "600"]
+      - name: price_type
+        description: "`pvpc` (regulated consumer tariff) or `spot` (day-ahead market)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["pvpc", "spot"]
+      - name: period_start_at
+        description: Start of the price period (hour or quarter of an hour), as an exact instant.
+        data_tests: [not_null]
+      - name: local_date
+        description: Europe/Madrid calendar day of `period_start_at`.
+        data_tests: [not_null]
+      - name: price_eur_mwh
+        description: Price in euros per MWh. Can be negative.
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: -500
+                max_value: 5000
+      - name: source_date
+        description: Day requested from the API (raw `_source_date`).
+        data_tests: [not_null]
+      - name: ingested_at
+        description: When the raw row was loaded.
+        data_tests: [not_null]
+
+  - name: stg_ree__balance
+    description: >
+      Daily electricity balance of the peninsular system. Grain: one row per day and series.
+      The set of series changes between days. Subtotals (renewable, non-renewable, total
+      generation, storage balance, demand at busbars) are rows as well: use `series_id`
+      to tell them apart and never add them to their components.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_id, balance_date]
+    columns:
+      - name: series_id
+        description: REE series id. Stable identifier; names can change.
+        data_tests: [not_null]
+      - name: series_name
+        description: Series name as delivered (English).
+        data_tests: [not_null]
+      - name: group_name
+        description: Group the series belongs to, as delivered (`Almacenamiento` is Spanish in the source).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Renewable, Non-renewable, Total, Almacenamiento, Demand]
+      - name: balance_date
+        description: Europe/Madrid calendar day.
+        data_tests: [not_null]
+      - name: value_mwh
+        description: Energy of the day in MWh. Negative for consumption (pumping, charging, net exports).
+        data_tests: [not_null]
+      - name: source_date
+        description: Day requested from the API (raw `_source_date`).
+        data_tests: [not_null]
+      - name: ingested_at
+        description: When the raw row was loaded.
+        data_tests: [not_null]
