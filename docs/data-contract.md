@@ -196,9 +196,20 @@ GET https://archive-api.open-meteo.com/v1/archive
 ### Locations
 
 Peninsular cities spread across climate zones, because demand follows where people live:
-Madrid, Barcelona, Valencia, Sevilla, Zaragoza, Málaga, Bilbao, A Coruña.
-They are aggregated into a single "Spain" series with population weights defined as a dbt seed
-(milestone M5).
+Madrid, Barcelona, Valencia, Sevilla, Zaragoza, Málaga, Bilbao, A Coruña
+(`src/energy_pipeline/locations.py`). They are aggregated into a single "Spain" series with
+population weights defined as a dbt seed (milestone M5b).
+
+The response carries **no city names**, only the request order. The ingestion therefore stores
+that order in an extra column of the raw table, `_locations` (`text[]`), next to the untouched
+payload. Staging maps each element of the response to its city with it.
+
+### Rate limits
+
+The free tier allows 600 location-calls per minute, about 5,000 per hour and 10,000 per day
+(`x-ratelimit-*` response headers show the minute window). A request for the 8 cities costs 8, so
+one day of history costs 8. The ingestion pauses between requests and the weather DAG runs one
+day at a time; loading two years of history takes two batches with a break between them.
 
 ### Fields
 
@@ -223,8 +234,15 @@ forecast models and are later replaced by reanalysis data. Recent weather is the
 
 ### Errors
 
-HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters. Fixture:
-`open_meteo_error_400.json`.
+HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters, including dates outside
+the allowed range (1940-01-01 up to today: a future date is rejected, there is no "no data" case
+as in REE). Fixture: `open_meteo_error_400.json`. Rate limiting (HTTP 429) is retried like a
+temporary failure.
+
+### Response validation
+
+A response is only stored if it is a list with one entry per requested location, each with
+exactly 24 hourly timestamps and every requested variable.
 
 ---
 
@@ -233,7 +251,8 @@ HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters. Fixture
 1. **Partitioning**: one landing file and one `raw` row per dataset and day:
    `data/raw/<source>/<dataset>/date=YYYY-MM-DD.json`.
    `_source_date` is the **local (Europe/Madrid) day** requested for REE and the **UTC day**
-   requested for Open-Meteo.
+   requested for Open-Meteo. A local day spans two UTC days, so the weather backfill starts one
+   day earlier than the REE one (`make backfill` does it).
 2. **Schedule**: the daily run ingests **D-2** for every dataset (the latest day for which demand
    and balance exist).
 3. **Revisions**: each run also re-ingests a look-back window of recent days; older months are
@@ -245,7 +264,7 @@ HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters. Fixture
 
 ## Data quality expectations
 
-Implemented as dbt tests in `dbt/energy` (REE checks in M4; the weather ones arrive with M5).
+Implemented as dbt tests in `dbt/energy` (REE checks in M4; the weather ones arrive with M5b).
 
 - Unique keys: (series id, timestamp UTC) for hourly datasets; (series id, date) for the balance;
   (city, timestamp UTC) for weather.
