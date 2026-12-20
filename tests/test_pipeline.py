@@ -4,21 +4,20 @@ from datetime import date
 
 import pytest
 
-from energy_pipeline.clients.ree import ApiResponse, ReeNoDataError
+from energy_pipeline.clients.base import ApiResponse, NoDataError
 from energy_pipeline.datasets import REE_DATASETS
 from energy_pipeline.pipeline import date_range, ingest
 
 DEMAND = REE_DATASETS["demand"]
 
 
-class FakeClient:
-    def __init__(self, days_without_data: set[date]) -> None:
-        self.days_without_data = days_without_data
-
-    def fetch_day(self, dataset, day: date) -> ApiResponse:
-        if day in self.days_without_data:
-            raise ReeNoDataError("no data")
+def fake_fetch(days_without_data: set[date]):
+    def fetch(day: date) -> ApiResponse:
+        if day in days_without_data:
+            raise NoDataError("no data")
         return ApiResponse(url=f"https://example.test/{day}", content=b"{}")
+
+    return fetch
 
 
 def test_date_range_includes_both_ends_and_leap_day() -> None:
@@ -41,9 +40,9 @@ def test_ingest_lands_and_loads_each_day_and_skips_days_without_data(tmp_path) -
         DEMAND,
         date(2024, 1, 1),
         date(2024, 1, 3),
-        client=FakeClient(days_without_data={date(2024, 1, 2)}),
+        fetch=fake_fetch({date(2024, 1, 2)}),
         landing_root=tmp_path,
-        load=lambda day, content, url: loaded.append(day),
+        load=lambda day, response: loaded.append(day),
         pause_seconds=0,
     )
 
