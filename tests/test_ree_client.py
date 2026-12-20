@@ -7,12 +7,8 @@ import pytest
 import respx
 from tenacity import wait_none
 
-from energy_pipeline.clients.ree import (
-    ReeClient,
-    ReeNoDataError,
-    ReeRequestError,
-    ReeUnavailableError,
-)
+from energy_pipeline.clients.base import NoDataError, RequestError, UnavailableError
+from energy_pipeline.clients.ree import ReeClient
 from energy_pipeline.datasets import REE_DATASETS
 
 DEMAND = REE_DATASETS["demand"]
@@ -60,7 +56,7 @@ def test_prices_are_requested_without_geo_filter(client, api, api_response) -> N
 def test_no_data_502_is_not_retried(client, api, api_response) -> None:
     route = api.get().respond(502, content=api_response("ree_error_no_data_502.json"))
 
-    with pytest.raises(ReeNoDataError):
+    with pytest.raises(NoDataError):
         client.fetch_day(DEMAND, DAY)
 
     assert route.call_count == 1
@@ -69,7 +65,7 @@ def test_no_data_502_is_not_retried(client, api, api_response) -> None:
 def test_bad_request_is_not_retried(client, api, api_response) -> None:
     route = api.get().respond(400, content=api_response("ree_error_out_of_range_400.json"))
 
-    with pytest.raises(ReeRequestError, match="Max limit at hour level"):
+    with pytest.raises(RequestError, match="Max limit at hour level"):
         client.fetch_day(DEMAND, DAY)
 
     assert route.call_count == 1
@@ -92,7 +88,7 @@ def test_temporary_failures_are_retried(client, api, api_response, failure) -> N
 def test_gives_up_after_max_attempts(client, api) -> None:
     route = api.get().respond(503)
 
-    with pytest.raises(ReeUnavailableError):
+    with pytest.raises(UnavailableError):
         client.fetch_day(DEMAND, DAY)
 
     assert route.call_count == 3
@@ -102,5 +98,5 @@ def test_gives_up_after_max_attempts(client, api) -> None:
 def test_successful_response_without_series_is_rejected(client, api, body) -> None:
     api.get().respond(200, content=body)
 
-    with pytest.raises(ReeRequestError):
+    with pytest.raises(RequestError):
         client.fetch_day(DEMAND, DAY)

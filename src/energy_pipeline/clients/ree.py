@@ -1,54 +1,26 @@
-"""Client for the REE REData API.
+"""Client for the REE REData API (see ``docs/data-contract.md``).
 
-Error handling follows ``docs/data-contract.md``:
-
-* timeouts, connection errors, HTTP 429 and 5xx are retried with exponential backoff;
-* the "no data" answer (HTTP 502 with a specific description) is **not** retried;
-* any other 4xx means the request is wrong, so it is not retried either.
+REE reports "no data" as HTTP 502 with a specific description: that case is not retried,
+unlike real server errors.
 """
 
-import logging
-from dataclasses import dataclass
 from datetime import date
 
 import httpx
-from tenacity import (
-    Retrying,
-    before_sleep_log,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential_jitter,
-)
 from tenacity.wait import wait_base
 
-from energy_pipeline.datasets import Dataset
-
-logger = logging.getLogger(__name__)
+from energy_pipeline.clients.base import (
+    ApiResponse,
+    NoDataError,
+    RequestError,
+    build_retrying,
+    failure_for,
+    get_or_raise_unavailable,
+)
+from energy_pipeline.datasets import ReeDataset
 
 BASE_URL = "https://apidatos.ree.es/en/datos"
 NO_DATA_DESCRIPTION = "There are no data for the selected filters."
-
-
-class ReeError(Exception):
-    """Base class for REE API errors."""
-
-
-class ReeNoDataError(ReeError):
-    """The API has no data for that day (not published yet, or in the future)."""
-
-
-class ReeRequestError(ReeError):
-    """The request is invalid, or the response is not what the contract says."""
-
-
-class ReeUnavailableError(ReeError):
-    """Temporary failure: worth retrying."""
-
-
-@dataclass(frozen=True)
-class ApiResponse:
-    url: str
-    content: bytes  # untouched response body
 
 
 class ReeClient:
@@ -59,13 +31,7 @@ class ReeClient:
         wait: wait_base | None = None,
     ) -> None:
         self._http = http or httpx.Client(timeout=60, headers={"User-Agent": "spain-energy-elt"})
-        self._retrying = Retrying(
-            retry=retry_if_exception_type(ReeUnavailableError),
-            stop=stop_after_attempt(max_attempts),
-            wait=wait or wait_exponential_jitter(initial=1, max=30),
-            before_sleep=before_sleep_log(logger, logging.WARNING),
-            reraise=True,
-        )
+        self._retrying = build_retrying(max_attempts, wait)
 
     def __enter__(self) -> "ReeClient":
         return self
@@ -73,7 +39,7 @@ class ReeClient:
     def __exit__(self, *exc_info: object) -> None:
         self._http.close()
 
-    def fetch_day(self, dataset: Dataset, day: date) -> ApiResponse:
+    def fetch_day(self, dataset: ReeDataset, day: date) -> ApiResponse:
         """Fetch one local (Europe/Madrid) day of a dataset."""
         params = {
             "start_date": f"{day.isoformat()}T00:00",
@@ -84,22 +50,15 @@ class ReeClient:
         return self._retrying(self._get, f"{BASE_URL}/{dataset.widget}", params)
 
     def _get(self, url: str, params: dict[str, str]) -> ApiResponse:
-        try:
-            response = self._http.get(url, params=params)
-        except httpx.TransportError as error:  # timeouts and connection errors
-            raise ReeUnavailableError(f"{type(error).__name__}: {error}") from error
-
+        response = get_or_raise_unavailable(self._http, url, params)
         if response.is_success:
             _check_has_series(response)
             return ApiResponse(url=str(response.url), content=response.content)
 
         description = _error_description(response)
-        message = f"HTTP {response.status_code} for {response.url}: {description}"
         if description == NO_DATA_DESCRIPTION:
-            raise ReeNoDataError(message)
-        if response.status_code == 429 or response.is_server_error:
-            raise ReeUnavailableError(message)
-        raise ReeRequestError(message)
+            raise NoDataError(f"HTTP {response.status_code} for {response.url}: {description}")
+        raise failure_for(response, description)
 
 
 def _error_description(response: httpx.Response) -> str:
@@ -114,6 +73,6 @@ def _check_has_series(response: httpx.Response) -> None:
     try:
         series = response.json()["included"]
     except (ValueError, KeyError, TypeError) as error:
-        raise ReeRequestError(f"Unexpected response body from {response.url}") from error
+        raise RequestError(f"Unexpected response body from {response.url}") from error
     if not series:
-        raise ReeRequestError(f"Response without series from {response.url}")
+        raise RequestError(f"Response without series from {response.url}")
