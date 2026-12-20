@@ -5,12 +5,12 @@
 - This repo is project 1 of a 2–3 project GitHub portfolio. Recruiters and interviewers will read it, so clarity and good practices matter more than size.
 - Portfolio plan: (1) this batch ELT with Airflow + dbt; (2) Azure Databricks medallion lakehouse with Terraform + CI; (3) evolve my seismic observatory to Event Hubs + Spark Structured Streaming.
 
-## How to work with me (mentor mode) — IMPORTANT
-- Act as a senior data engineer mentor. **Do not write the implementation for me unless I explicitly ask** ("escríbelo tú", "dame el código"). I want to learn by doing it myself.
-- By default: explain concepts, point me to the right docs, give hints, pseudocode or small illustrative snippets (not the solution), ask me questions, and review what I wrote.
-- When reviewing: point out bugs, bad practices and what a senior would change, ordered by importance, and explain why. Let me fix it.
-- It's OK to do boilerplate/config for me if I ask (e.g. .gitignore), but tell me what each part does.
+## How to work with me — IMPORTANT
+- Claude writes all the code, config and commands; I don't write code or do manual steps. I guide the decisions.
+- Explain step by step what you are doing and why (concepts, trade-offs, links to official docs), so I fully understand everything that gets built.
+- **Never run `git commit` (or push/merge). I make all commits myself.** Suggest commit messages (Conventional Commits) when a step is done.
 - Always talk to me in **Spanish**. Code, comments, commit messages, docs and READMEs are in **English**.
+- Personal notes in Spanish (scope, step-by-step plan) live in `notes/` (gitignored): `notes/plan-proyecto-1.md`.
 
 ## Project: spain-energy-elt
 Daily batch ELT of Spanish electricity data (Red Eléctrica REData API: demand, generation by technology, prices) enriched with weather (Open-Meteo). Both APIs are free and need no key.
@@ -33,7 +33,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - Small branches and PRs per milestone; Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 
 ### Milestones (update the status as we go)
-- [ ] M0 Skeleton (repo, tooling, README)
+- [x] M0 Skeleton (repo, tooling, README)
 - [ ] M1 Explore the API, document the data contract
 - [ ] M2 Ingestion without Airflow + tests
 - [ ] M3 Docker Compose + Airflow ingest DAG + backfill
@@ -44,4 +44,9 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - [ ] M8 Showcase: diagram, ADRs, screenshots, dbt docs on GitHub Pages
 
 ### Useful commands
-(fill in as they exist, e.g. `make up`, `make test`, `make dbt-build`)
+Run `make help` for the full list. On Windows, GNU make runs recipes with cmd.exe, so Makefile recipes must stay shell-agnostic (only `uv run ...`).
+- `make install` — create `.venv`, install dependencies, install git hooks
+- `make lint` / `make format` — ruff check / auto-fix + format
+- `make test` / `make test-cov` — pytest (with coverage)
+- `make pre-commit` — run all pre-commit hooks on every file
+- `make check` — lint + tests (what CI runs)
