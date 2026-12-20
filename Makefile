@@ -3,7 +3,8 @@
 # and cmd.exe (Windows with GNU make).
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint format test test-integration test-cov db-up db-down ingest pre-commit check
+.PHONY: help install env lint format test test-integration test-cov test-dags \
+	db-up up down ps logs backfill ingest pre-commit check
 
 help: ## Show this help
 	@uv run python scripts/make_help.py Makefile
@@ -29,17 +30,39 @@ test-integration: db-up ## Run the tests that need the warehouse
 test-cov: db-up ## Run all tests with a coverage report
 	uv run pytest --cov --cov-report=term-missing
 
-db-up: ## Start the Postgres warehouse (needs Docker and .env)
+env: ## Create or complete .env, generating local secrets
+	uv run python scripts/init_env.py
+
+db-up: env ## Start only the Postgres warehouse
 	docker compose up -d --wait warehouse
 
-db-down: ## Stop the containers (data is kept in the Docker volume)
+up: env ## Build and start Airflow and the warehouse (UI: http://localhost:8080)
+	docker compose build airflow-init
+	docker compose up -d --wait airflow-apiserver airflow-scheduler airflow-dag-processor airflow-triggerer
+
+down: ## Stop the containers (data is kept in Docker volumes)
 	docker compose down
+
+ps: ## Show the state of the containers
+	docker compose ps
+
+logs: ## Follow the Airflow logs
+	docker compose logs -f airflow-scheduler airflow-dag-processor airflow-apiserver
+
+test-dags: env ## Check that the DAGs import and follow the rules (inside Docker)
+	docker compose run --rm --build dag-tests
+
+# Usage: make backfill FROM=2025-01-01 TO=2025-01-31 (data days, both included)
+backfill: ## Load history through Airflow: FROM= TO=
+	$(if $(and $(FROM),$(TO)),,$(error Usage: make backfill FROM=YYYY-MM-DD TO=YYYY-MM-DD))
+	uv run python scripts/backfill.py $(FROM) $(TO)
 
 # Usage: make ingest DATASET=prices START=2024-01-01 END=2024-01-07
 DATASET ?= demand
 END ?= $(START)
 
 ingest: db-up ## Ingest a REE dataset: DATASET=demand|prices|balance START= [END=]
+	$(if $(START),,$(error Usage: make ingest DATASET=demand START=YYYY-MM-DD [END=YYYY-MM-DD]))
 	uv run energy-pipeline ingest ree $(DATASET) --start $(START) --end $(END)
 
 pre-commit: ## Run every pre-commit hook on all files

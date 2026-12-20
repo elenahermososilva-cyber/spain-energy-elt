@@ -1,13 +1,52 @@
+# Local stack: the data warehouse plus Airflow 3 with LocalExecutor.
+# Derived from the official Airflow compose file, without Celery, Redis and Flower.
+# Secrets come from .env (created by `make env`).
 name: spain-energy-elt
 
+x-airflow-common: &airflow-common
+  image: spain-energy-elt/airflow:3.4.1
+  pull_policy: never # built locally by `make up`
+  user: "${AIRFLOW_UID:-50000}:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:${AIRFLOW_DB_PASSWORD:?run make env}@airflow-db/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?run make env}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?run make env}
+    AIRFLOW__API_AUTH__JWT_ISSUER: airflow
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Read by the energy_pipeline package (inside the compose network).
+    WAREHOUSE_HOST: warehouse
+    WAREHOUSE_PORT: "5432"
+    WAREHOUSE_DB: ${WAREHOUSE_DB:-energy}
+    WAREHOUSE_USER: ${WAREHOUSE_USER:-energy}
+    WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?run make env}
+    LANDING_ZONE_PATH: /opt/airflow/data/raw
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./data:/opt/airflow/data
+    - airflow-logs:/opt/airflow/logs
+
+x-airflow-service: &airflow-service
+  <<: *airflow-common
+  restart: unless-stopped
+  depends_on:
+    airflow-init:
+      condition: service_completed_successfully
+    warehouse:
+      condition: service_healthy
+
 services:
-  # Data warehouse. Airflow and its own metadata database are added in milestone M3.
+  # ---------------------------------------------------------------- warehouse
   warehouse:
     image: postgres:17
     environment:
       POSTGRES_DB: ${WAREHOUSE_DB:-energy}
       POSTGRES_USER: ${WAREHOUSE_USER:-energy}
-      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env (see .env.example)}
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?run make env}
     ports:
       # Bound to localhost only: not reachable from the network.
       - "127.0.0.1:${WAREHOUSE_PORT:-5433}:5432"
@@ -19,6 +58,100 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ airflow
+  airflow-db: # Airflow metadata (DAG runs, task states...), not our data
+    image: postgres:17
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?run make env}
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  airflow-init: # one-off: migrate the metadata database and create the admin user
+    <<: *airflow-common
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+      target: runtime
+    pull_policy: build
+    command: version
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?run make env}
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  airflow-apiserver: # web UI and the API used by running tasks
+    <<: *airflow-service
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  airflow-scheduler: # decides what runs and executes it (LocalExecutor)
+    <<: *airflow-service
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+
+  airflow-dag-processor: # parses the DAG files
+    <<: *airflow-service
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+
+  airflow-triggerer: # runs deferrable (async) tasks
+    <<: *airflow-service
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+
+  # -------------------------------------------------------------------- tests
+  dag-tests: # `make test-dags`
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+      target: test
+    image: spain-energy-elt/airflow-test:3.4.1
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./tests:/opt/airflow/tests:ro
+    # "python -m": the image entrypoint treats other commands as airflow subcommands.
+    command: python -m pytest -p no:cacheprovider /opt/airflow/tests/test_dag_integrity.py
 
 volumes:
   warehouse-data:
+  airflow-db-data:
+  airflow-logs:
