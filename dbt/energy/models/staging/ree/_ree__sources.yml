@@ -1,0 +1,61 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Responses of the REE REData API exactly as received, one row per dataset and local
+      (Europe/Madrid) day. Loaded by the Python ingestion (`energy_pipeline`); dbt never
+      writes here.
+    schema: raw
+    loaded_at_field: _ingested_at
+    config:
+      freshness:
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 48, period: hour}
+
+    tables:
+      - name: ree_demand
+        description: Hourly demand of the peninsular electric system (`demanda/evolucion`).
+        columns:
+          - name: _source_date
+            description: Local (Europe/Madrid) day the row belongs to. One row per day.
+            data_tests: [unique, not_null]
+          - name: _ingested_at
+            description: When the row was loaded. Used for source freshness.
+            data_tests: [not_null]
+          - name: _source_url
+            description: URL that produced the payload (traceability).
+            data_tests: [not_null]
+          - name: payload
+            description: JSON body of the API response, untouched.
+            data_tests: [not_null]
+      - name: ree_prices
+        description: PVPC and spot market prices (`mercados/precios-mercados-tiempo-real`).
+        columns:
+          - name: _source_date
+            description: Local (Europe/Madrid) day the row belongs to. One row per day.
+            data_tests: [unique, not_null]
+          - name: _ingested_at
+            description: When the row was loaded. Used for source freshness.
+            data_tests: [not_null]
+          - name: _source_url
+            description: URL that produced the payload (traceability).
+            data_tests: [not_null]
+          - name: payload
+            description: JSON body of the API response, untouched.
+            data_tests: [not_null]
+      - name: ree_balance
+        description: Daily electricity balance by technology (`balance/balance-electrico`).
+        columns:
+          - name: _source_date
+            description: Local (Europe/Madrid) day the row belongs to. One row per day.
+            data_tests: [unique, not_null]
+          - name: _ingested_at
+            description: When the row was loaded. Used for source freshness.
+            data_tests: [not_null]
+          - name: _source_url
+            description: URL that produced the payload (traceability).
+            data_tests: [not_null]
+          - name: payload
+            description: JSON body of the API response, untouched.
+            data_tests: [not_null]
