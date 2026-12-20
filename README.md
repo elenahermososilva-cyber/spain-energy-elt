@@ -61,7 +61,7 @@ Fields, units, time zones, latency, revisions and API quirks (DST days, quarter-
 
 ## Getting started
 
-Requirements: [uv](https://docs.astral.sh/uv/), GNU Make and Docker (from milestone 3).
+Requirements: [uv](https://docs.astral.sh/uv/), GNU Make and Docker.
 
 ```bash
 git clone https://github.com/elenahermososilva-cyber/spain-energy-elt.git
@@ -72,6 +72,18 @@ make check     # lint + tests
 make help      # list every available command
 ```
 
+### Run the ingestion
+
+```bash
+# Starts the Postgres warehouse if needed, then ingests one week of hourly demand
+make ingest DATASET=demand START=2024-01-01 END=2024-01-07
+make ingest DATASET=prices START=2024-01-01
+make ingest DATASET=balance START=2024-01-01
+```
+
+Re-running any command replaces those days instead of duplicating them
+([ADR 0001](docs/adr/0001-idempotent-raw-ingestion.md)).
+
 ## Repository layout
 
 ```
@@ -79,6 +91,7 @@ make help      # list every available command
 ├── dbt/                   # dbt project (staging → intermediate → marts)
 ├── docs/                  # Data contract and Architecture Decision Records (adr/)
 ├── scripts/               # API exploration, fixture download and developer helpers
+├── sql/                   # Raw schema of the warehouse
 ├── src/energy_pipeline/   # Ingestion logic, unit-tested without Airflow
 ├── tests/                 # pytest suite (fixtures/ holds real API responses)
 ├── data/                  # Local landing zone (gitignored)
@@ -90,7 +103,7 @@ make help      # list every available command
 
 - [x] M0 — Project skeleton and tooling
 - [x] M1 — API exploration and data contract
-- [ ] M2 — Ingestion (no Airflow) with tests
+- [x] M2 — Ingestion (no Airflow) with tests
 - [ ] M3 — Docker Compose + Airflow ingestion DAG + backfill
 - [ ] M4 — dbt sources, staging models, tests and freshness
 - [ ] M5 — Weather source, intermediate and incremental marts, dbt docs
