@@ -101,9 +101,10 @@ Please try again later."`, which is misleading: the client must look at `descrip
 
 ### Revisions
 
-REE revises published data long after the fact: the demand of January 2024 shows a
+REE appears to revise published data long after the fact: the demand of January 2024 shows a
 `last-update` of 2025-01-28, and the balance of October 2024 a `last-update` of 2026-01-13.
-Ingestion is idempotent per day so that any day can be re-ingested to pick up revisions.
+This is indirect evidence (no value has been observed changing, and `last-update` is a
+widget-level field). Ingestion is idempotent per day so that any day can be re-ingested to pick up revisions.
 
 ---
 
@@ -126,8 +127,14 @@ Ingestion is idempotent per day so that any day can be re-ingested to pick up re
 | id | type | Meaning | Granularity |
 |---|---|---|---|
 | `1001` | PVPC | Regulated consumer tariff (*Precio Voluntario para el Pequeño Consumidor*) | Hourly |
-| `600` | Spot market price | Day-ahead market price (OMIE) | Hourly until 2025; **every 15 minutes** later (observed from 2025-09-30: 96 values per day, 92/100 on DST days) |
+| `600` | Spot market price | Day-ahead market price (OMIE) | Depends on the period, see below |
 
+- **Spot granularity changes over time**:
+  - 2024-01-15: 24 hourly values;
+  - 2025-06-15 and 2025-09-30: 96 quarter-hourly values, but the four values of each hour are
+    identical (an hourly price repeated);
+  - 2025-10-02 onwards: 96 real quarter-hourly prices (92/100 on DST days).
+  The number of rows per day therefore does not tell whether the market price was hourly.
 - **Unit**: €/MWh. `percentage` is not meaningful (it is PVPC/(PVPC+spot)) and is ignored.
 - **Grain in staging**: one row per series and period, as delivered. Intermediate models
   aggregate the spot price to the **hourly average**, so the same logic works before and after
@@ -146,7 +153,7 @@ Ingestion is idempotent per day so that any day can be re-ingested to pick up re
 | Group (`included[].type`) | Example series (`content[].type`, `id`) |
 |---|---|
 | `Renewable` | Hydro `10288`, Wind `10291`, Solar photovoltaic `1458`, Thermal solar `1459`, Biofuels `10513`, Other renewables `10292`, Renewable waste `10295`, **Renewable generation (total)** `10299` |
-| `Non-renewable` | Nuclear `1446`, Combined cycle `1454`, Coal `10289`, Steam turbine, Cogeneration `10293`, Non-renewable waste `10294`, **Non-renewable generation (total)** `10298` |
+| `Non-renewable` | Nuclear `1446`, Combined cycle `1454`, Coal `10289`, Steam turbine `1451`, Cogeneration `10293`, Non-renewable waste `10294`, **Non-renewable generation (total)** `10298` |
 | `Total` | **Total generation** `10296` |
 | `Almacenamiento` (storage) | Pumping turbine `1445`, Pumping consumption `1472` (negative), Battery delivery `2180`, Battery charging `2181`, Storage balance `10483` |
 | `Demand` | Peninsula–Balearic link `1473`, Cross-border exchange balance `1474`, **Demand at busbars** `10297` |

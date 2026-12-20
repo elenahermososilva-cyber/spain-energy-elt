@@ -42,7 +42,7 @@ flowchart LR
 | Dataset | Source | Grain |
 |---|---|---|
 | Electricity demand | REE `demanda/evolucion` (peninsular system) | Hourly |
-| Electricity prices (PVPC and spot market) | REE `mercados/precios-mercados-tiempo-real` | Hourly; spot every 15 min since 2025 |
+| Electricity prices (PVPC and spot market) | REE `mercados/precios-mercados-tiempo-real` | Hourly; spot in 15-min periods since 2025 |
 | Electricity balance (generation by technology, renewable share, storage, exchanges) | REE `balance/balance-electrico` (peninsular system) | Daily |
 | Weather in 8 peninsular cities | Open-Meteo Historical Weather API | Hourly (UTC) |
 
