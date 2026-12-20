@@ -6,7 +6,16 @@ readme = "README.md"
 authors = [{ name = "Elena27007" }]
 # Pinned to 3.12 to match the Airflow Docker image used in M3.
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "tenacity>=9.2.1",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+energy-pipeline = "energy_pipeline.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
@@ -17,6 +26,7 @@ dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "respx>=0.23.1",
     "ruff>=0.17.8",
 ]
 
