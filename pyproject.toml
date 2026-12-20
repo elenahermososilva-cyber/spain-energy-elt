@@ -20,6 +20,7 @@ energy-pipeline = "energy_pipeline.cli:app"
 # Pin local versions to the ones shipped in apache/airflow:3.4.1-python3.12 (see
 # airflow/Dockerfile). Update both together.
 [tool.uv]
+default-groups = ["dev", "dbt"]
 constraint-dependencies = [
     "httpx==0.28.1",
     "psycopg==3.3.9",
@@ -35,6 +36,10 @@ requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
+dbt = [
+    "dbt-core>=1.12.8",
+    "dbt-postgres>=1.11.0",
+]
 dev = [
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
