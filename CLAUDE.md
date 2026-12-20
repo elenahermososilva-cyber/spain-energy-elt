@@ -32,7 +32,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - [x] M0 Skeleton (repo, tooling, README)
 - [x] M1 Explore the API, document the data contract (`docs/data-contract.md`)
 - [x] M2 Ingestion without Airflow + tests
-- [ ] M3 Docker Compose + Airflow ingest DAG + backfill
+- [x] M3 Docker Compose + Airflow ingest DAG + backfill
 - [ ] M4 dbt sources + staging + tests + freshness
 - [ ] M5 Weather source + intermediate + incremental marts + dbt docs
 - [ ] M6 dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets
@@ -44,7 +44,11 @@ Run `make help` for the full list. On Windows, GNU make runs recipes with cmd.ex
 - `make install` — create `.venv`, install dependencies, install git hooks
 - `make lint` / `make format` — ruff check / auto-fix + format
 - `make test` — unit tests; `make test-integration` / `make test-cov` — need the warehouse (Docker)
-- `make db-up` / `make db-down` — start/stop the Postgres warehouse (port 5433)
+- `make env` — create/complete `.env` with generated secrets
+- `make up` / `make down` / `make ps` / `make logs` — Airflow + warehouse (UI on port 8080)
+- `make db-up` — only the Postgres warehouse (port 5433)
+- `make test-dags` — DAG integrity tests inside the Airflow image
+- `make backfill FROM=YYYY-MM-DD TO=YYYY-MM-DD` — load history through Airflow
 - `make ingest DATASET=demand|prices|balance START=YYYY-MM-DD [END=]` — run the ingestion
 - `make pre-commit` — run all pre-commit hooks on every file
 - `make check` — lint + tests (what CI runs)
