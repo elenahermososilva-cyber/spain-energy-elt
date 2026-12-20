@@ -1,0 +1,65 @@
+[project]
+name = "energy-pipeline"
+version = "0.1.0"
+description = "Daily batch ELT of Spanish electricity data (REE) enriched with weather (Open-Meteo)."
+readme = "README.md"
+authors = [{ name = "Elena27007" }]
+# Pinned to 3.12 to match the Airflow Docker image used in M3.
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff: linter + formatter
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes (unused imports, undefined names...)
+    "I",   # isort (import order)
+    "UP",  # pyupgrade (modern Python syntax)
+    "B",   # flake8-bugbear (likely bugs and design problems)
+    "SIM", # flake8-simplify
+    "N",   # pep8-naming
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["energy_pipeline"]
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+    "integration: tests that need external services (e.g. the Postgres warehouse)",
+]
+
+# ---------------------------------------------------------------------------
+# Coverage (used by pytest-cov)
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+source = ["energy_pipeline"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
