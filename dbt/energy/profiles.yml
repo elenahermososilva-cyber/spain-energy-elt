@@ -1,0 +1,14 @@
+# Credentials come from environment variables (scripts/run_dbt.py loads them from .env;
+# Airflow and CI set them directly), so nothing secret lives in the repository.
+energy:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('WAREHOUSE_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('WAREHOUSE_PORT', '5433') | as_number }}"
+      dbname: "{{ env_var('WAREHOUSE_DB', 'energy') }}"
+      user: "{{ env_var('WAREHOUSE_USER', 'energy') }}"
+      password: "{{ env_var('WAREHOUSE_PASSWORD') }}"
+      schema: analytics # only used by models that do not set their own schema
+      threads: 4

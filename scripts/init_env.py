@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 GENERATORS = {
+    "WAREHOUSE_PASSWORD": lambda: secrets.token_hex(16),
     "AIRFLOW_ADMIN_PASSWORD": lambda: secrets.token_hex(8),
     "AIRFLOW_DB_PASSWORD": lambda: secrets.token_hex(16),
     "AIRFLOW_JWT_SECRET": lambda: secrets.token_hex(32),

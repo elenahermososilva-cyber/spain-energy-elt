@@ -97,11 +97,32 @@ make ingest DATASET=balance START=2024-01-01
 Re-running any command replaces those days instead of duplicating them
 ([ADR 0001](docs/adr/0001-idempotent-raw-ingestion.md)).
 
+## Data transformation and quality
+
+dbt flattens the raw JSON into typed `staging` views (`stg_ree__demand`, `stg_ree__prices`,
+`stg_ree__balance`). All timestamps are exact instants (`timestamptz`), so the 23- and 25-hour
+days of the clock changes are handled correctly ([ADR 0003](docs/adr/0003-timestamps-as-instants.md)).
+
+```bash
+make dbt-build       # models + tests
+make dbt-freshness   # is the raw data recent?
+```
+
+What is checked (48 tests):
+
+- **Keys and types**: unique grain, not null, accepted values, plausible ranges
+  (prices between -500 and 5,000 EUR/MWh, demand > 0).
+- **Calendar**: every day has exactly the hours the Europe/Madrid calendar says (23, 24 or 25),
+  computed by the database from the time zone rules.
+- **Reconciliation between endpoints**: the sum of the hourly demand equals the daily balance,
+  and renewable + non-renewable generation equals the total.
+- **Freshness**: `raw` tables are warned after 26 h and fail after 48 h without new data.
+
 ## Repository layout
 
 ```
 ├── airflow/               # Docker image and DAGs (orchestration only)
-├── dbt/                   # dbt project (staging → intermediate → marts)
+├── dbt/energy/            # dbt project (staging → intermediate → marts)
 ├── docs/                  # Data contract and Architecture Decision Records (adr/)
 ├── scripts/               # API exploration, fixture download and developer helpers
 ├── sql/                   # Raw schema of the warehouse
@@ -118,7 +139,7 @@ Re-running any command replaces those days instead of duplicating them
 - [x] M1 — API exploration and data contract
 - [x] M2 — Ingestion (no Airflow) with tests
 - [x] M3 — Docker Compose + Airflow ingestion DAG + backfill
-- [ ] M4 — dbt sources, staging models, tests and freshness
+- [x] M4 — dbt sources, staging models, tests and freshness
 - [ ] M5 — Weather source, intermediate and incremental marts, dbt docs
 - [ ] M6 — dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets
 - [ ] M7 — CI with GitHub Actions

@@ -4,7 +4,8 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help install env lint format test test-integration test-cov test-dags \
-	db-up up down ps logs backfill ingest pre-commit check
+	db-up up down ps logs backfill ingest dbt-deps dbt-build dbt-test dbt-freshness \
+	pre-commit check
 
 help: ## Show this help
 	@uv run python scripts/make_help.py Makefile
@@ -64,6 +65,18 @@ END ?= $(START)
 ingest: db-up ## Ingest a REE dataset: DATASET=demand|prices|balance START= [END=]
 	$(if $(START),,$(error Usage: make ingest DATASET=demand START=YYYY-MM-DD [END=YYYY-MM-DD]))
 	uv run energy-pipeline ingest ree $(DATASET) --start $(START) --end $(END)
+
+dbt-deps: ## Install the dbt packages (dbt_utils, dbt_expectations)
+	uv run python scripts/run_dbt.py deps
+
+dbt-build: db-up dbt-deps ## Run the dbt models and their tests
+	uv run python scripts/run_dbt.py build
+
+dbt-test: db-up dbt-deps ## Run only the dbt tests
+	uv run python scripts/run_dbt.py test
+
+dbt-freshness: db-up dbt-deps ## Check that the raw tables are recent
+	uv run python scripts/run_dbt.py source freshness
 
 pre-commit: ## Run every pre-commit hook on all files
 	uv run pre-commit run --all-files
