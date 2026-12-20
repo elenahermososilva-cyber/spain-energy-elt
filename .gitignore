@@ -1,0 +1,47 @@
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# --- Tooling caches -------------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Secrets: only .env.example is committed ------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Data: landing zone is regenerated from the APIs ----------------------
+data/*
+!data/.gitkeep
+
+# --- Airflow --------------------------------------------------------------
+logs/
+airflow/logs/
+airflow/plugins/__pycache__/
+
+# --- dbt ------------------------------------------------------------------
+dbt/energy/target/
+dbt/energy/dbt_packages/
+dbt/energy/logs/
+dbt/energy/.user.yml
+
+# --- Editors / OS ---------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Personal notes (Spanish, not part of the portfolio) ------------------
+notes/
+CLAUDE.local.md
