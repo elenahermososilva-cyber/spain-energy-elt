@@ -198,7 +198,7 @@ GET https://archive-api.open-meteo.com/v1/archive
 Peninsular cities spread across climate zones, because demand follows where people live:
 Madrid, Barcelona, Valencia, Sevilla, Zaragoza, Málaga, Bilbao, A Coruña
 (`src/energy_pipeline/locations.py`). They are aggregated into a single "Spain" series with
-population weights defined as a dbt seed (milestone M5b).
+population weights defined as a dbt seed (`dbt/energy/seeds/weather_locations.csv`).
 
 The response carries **no city names**, only the request order. The ingestion therefore stores
 that order in an extra column of the raw table, `_locations` (`text[]`), next to the untouched
@@ -264,7 +264,7 @@ exactly 24 hourly timestamps and every requested variable.
 
 ## Data quality expectations
 
-Implemented as dbt tests in `dbt/energy` (REE checks in M4; the weather ones arrive with M5b).
+Implemented as dbt tests in `dbt/energy` (REE checks in M4; weather and marts checks in M5).
 
 - Unique keys: (series id, timestamp UTC) for hourly datasets; (series id, date) for the balance;
   (city, timestamp UTC) for weather.

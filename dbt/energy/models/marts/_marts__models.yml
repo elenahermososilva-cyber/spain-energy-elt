@@ -1,0 +1,199 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar of local (Europe/Madrid) days, 2024 to 2028.
+    columns:
+      - name: date_day
+        description: The calendar day.
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: month
+        description: Month number (1-12).
+      - name: month_name
+        description: Month name in English.
+      - name: iso_day_of_week
+        description: ISO day of the week, 1 = Monday ... 7 = Sunday.
+      - name: day_name
+        description: Day name in English.
+      - name: is_weekend
+        description: True on Saturday and Sunday (public holidays are not modelled).
+        data_tests: [not_null]
+      - name: hours_in_day
+        description: 24, or 23 / 25 on the days the clocks change.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [23, 24, 25]
+                quote: false
+
+  - name: dim_technology
+    description: Generation technologies of the REE balance and whether they are renewable.
+    columns:
+      - name: series_id
+        description: REE series id.
+        data_tests: [unique, not_null]
+      - name: technology_name
+        description: Technology name.
+        data_tests: [not_null]
+      - name: is_renewable
+        description: Renewable classification.
+        data_tests: [not_null]
+
+  - name: fct_generation_daily
+    description: >
+      Daily generation by technology (long format). Grain: one row per day and technology; a
+      technology REE did not report that day has no row.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [local_date, series_id]
+    columns:
+      - name: local_date
+        description: Local day.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: series_id
+        description: REE series id (key of `dim_technology`).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_technology')
+                field: series_id
+      - name: technology_name
+        description: Technology name.
+      - name: is_renewable
+        description: Renewable classification.
+      - name: generation_mwh
+        description: Energy generated during the day, in MWh.
+        data_tests: [not_null]
+
+  - name: fct_energy_hourly
+    description: >
+      Hourly demand, prices and weather. Grain: one row per hour. Incremental (see
+      `lookback_days`).
+    columns:
+      - name: hour_start_at
+        description: Start of the hour (instant).
+        data_tests: [unique, not_null]
+      - name: local_date
+        description: Local day (key of `dim_date`).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: local_hour
+        description: Hour of the local day (0-24, the repeated hour of a 25-hour day appears twice).
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 23}
+      - name: demand_mwh
+        description: Demand at busbars, in MWh.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, inclusive: false}
+      - name: spot_price_eur_mwh
+        description: Spot market price, in EUR/MWh (can be negative).
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: -500, max_value: 4000}
+      - name: pvpc_price_eur_mwh
+        description: PVPC price, in EUR/MWh.
+      - name: temperature_c
+        description: Weighted temperature, in °C.
+      - name: relative_humidity_pct
+        description: Weighted relative humidity, in %.
+      - name: cloud_cover_pct
+        description: Weighted cloud cover, in %.
+      - name: wind_speed_100m_kmh
+        description: Weighted wind speed at 100 m, in km/h.
+      - name: shortwave_radiation_wm2
+        description: Weighted solar radiation, in W/m².
+      - name: precipitation_mm
+        description: Weighted precipitation, in mm.
+
+  - name: fct_energy_daily
+    description: >
+      One row per local day with demand, prices, weather and generation mix. Incremental (see
+      `lookback_days`). The `*_hours` columns tell how many hours each average rests on.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "demand_hours = hours_in_day"
+    columns:
+      - name: local_date
+        description: Local day (key of `dim_date`).
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: hours_in_day
+        description: Hours the day really has (23, 24 or 25).
+      - name: demand_hours
+        description: Hours with demand data.
+      - name: demand_mwh
+        description: Total demand, in MWh.
+        data_tests: [not_null]
+      - name: price_hours
+        description: Hours with a spot price.
+      - name: avg_spot_price_eur_mwh
+        description: Simple average of the hourly spot price.
+      - name: demand_weighted_spot_price_eur_mwh
+        description: Spot price weighted by demand (what the average MWh consumed cost).
+      - name: avg_pvpc_price_eur_mwh
+        description: Average PVPC price.
+      - name: weather_hours
+        description: Hours with weather data (can be below `hours_in_day` on the newest day).
+      - name: avg_temperature_c
+        description: Average weighted temperature, in °C.
+      - name: min_temperature_c
+        description: Lowest hourly weighted temperature, in °C.
+      - name: max_temperature_c
+        description: Highest hourly weighted temperature, in °C.
+      - name: avg_cloud_cover_pct
+        description: Average cloud cover, in %.
+      - name: avg_wind_speed_100m_kmh
+        description: Average wind speed at 100 m, in km/h.
+      - name: avg_shortwave_radiation_wm2
+        description: Average solar radiation, in W/m².
+      - name: total_precipitation_mm
+        description: Sum of the hourly weighted precipitation, in mm.
+      - name: total_generation_mwh
+        description: Total generation (REE balance).
+      - name: renewable_mwh
+        description: Renewable generation.
+      - name: non_renewable_mwh
+        description: Non-renewable generation.
+      - name: renewable_share
+        description: Renewable generation divided by total generation (0 to 1).
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: wind_mwh
+        description: Wind generation.
+      - name: solar_pv_mwh
+        description: Solar photovoltaic generation.
+      - name: hydro_mwh
+        description: Hydro generation.
+      - name: nuclear_mwh
+        description: Nuclear generation.
+      - name: combined_cycle_mwh
+        description: Combined cycle (gas) generation.
+      - name: coal_mwh
+        description: Coal generation.
+      - name: cogeneration_mwh
+        description: Cogeneration.
