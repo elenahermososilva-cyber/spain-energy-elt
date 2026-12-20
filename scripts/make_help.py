@@ -15,7 +15,7 @@ def main(makefile: str) -> None:
     text = Path(makefile).read_text(encoding="utf-8")
     print("Usage: make <target>\n")
     for target, description in TARGET_PATTERN.findall(text):
-        print(f"  {target:<12} {description}")
+        print(f"  {target:<18} {description}")
 
 
 if __name__ == "__main__":
