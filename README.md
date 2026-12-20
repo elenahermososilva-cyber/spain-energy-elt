@@ -37,6 +37,18 @@ flowchart LR
 - **Orchestrate**: Airflow runs the daily ingestion and triggers dbt through data-aware
   scheduling (Assets).
 
+## Data sources
+
+| Dataset | Source | Grain |
+|---|---|---|
+| Electricity demand | REE `demanda/evolucion` (peninsular system) | Hourly |
+| Electricity prices (PVPC and spot market) | REE `mercados/precios-mercados-tiempo-real` | Hourly; spot every 15 min since 2025 |
+| Electricity balance (generation by technology, renewable share, storage, exchanges) | REE `balance/balance-electrico` (peninsular system) | Daily |
+| Weather in 8 peninsular cities | Open-Meteo Historical Weather API | Hourly (UTC) |
+
+Fields, units, time zones, latency, revisions and API quirks (DST days, quarter-hourly prices,
+"no data" returned as HTTP 502…) are documented in the **[data contract](docs/data-contract.md)**.
+
 ## Tech stack
 
 | Area | Tools |
@@ -65,10 +77,10 @@ make help      # list every available command
 ```
 ├── airflow/dags/          # Airflow DAGs (orchestration only)
 ├── dbt/                   # dbt project (staging → intermediate → marts)
-├── docs/adr/              # Architecture Decision Records
-├── scripts/               # Developer helper scripts
+├── docs/                  # Data contract and Architecture Decision Records (adr/)
+├── scripts/               # API exploration, fixture download and developer helpers
 ├── src/energy_pipeline/   # Ingestion logic, unit-tested without Airflow
-├── tests/                 # pytest suite
+├── tests/                 # pytest suite (fixtures/ holds real API responses)
 ├── data/                  # Local landing zone (gitignored)
 ├── Makefile               # Developer shortcuts
 └── pyproject.toml         # Project metadata, dependencies and tool config
@@ -77,7 +89,7 @@ make help      # list every available command
 ## Roadmap
 
 - [x] M0 — Project skeleton and tooling
-- [ ] M1 — API exploration and data contract
+- [x] M1 — API exploration and data contract
 - [ ] M2 — Ingestion (no Airflow) with tests
 - [ ] M3 — Docker Compose + Airflow ingestion DAG + backfill
 - [ ] M4 — dbt sources, staging models, tests and freshness
