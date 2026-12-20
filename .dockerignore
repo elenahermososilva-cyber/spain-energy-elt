@@ -1,0 +1,6 @@
+# The image only needs pyproject.toml, README.md and src/: ignore everything else.
+*
+!pyproject.toml
+!README.md
+!src
+**/__pycache__

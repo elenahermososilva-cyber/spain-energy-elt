@@ -66,13 +66,26 @@ Requirements: [uv](https://docs.astral.sh/uv/), GNU Make and Docker.
 ```bash
 git clone https://github.com/elenahermososilva-cyber/spain-energy-elt.git
 cd spain-energy-elt
-cp .env.example .env
 make install   # virtualenv + dependencies + git hooks
+make env       # creates .env with random local secrets
 make check     # lint + tests
 make help      # list every available command
 ```
 
-### Run the ingestion
+### Run the pipeline with Airflow
+
+```bash
+make up        # builds the image and starts Airflow + warehouse (needs ~4 GB for Docker)
+# UI: http://localhost:8080 (user and password: AIRFLOW_ADMIN_* in .env)
+# Switch on the `ingest_ree` DAG: it runs daily at 12:00 Europe/Madrid
+make backfill FROM=2025-01-01 TO=2025-01-31   # load history
+make down      # stop (data is kept)
+```
+
+Each daily run ingests the day published two days earlier and re-reads the previous week to
+pick up revisions ([ADR 0002](docs/adr/0002-airflow-localexecutor-and-ingestion-schedule.md)).
+
+### Run the ingestion without Airflow
 
 ```bash
 # Starts the Postgres warehouse if needed, then ingests one week of hourly demand
@@ -87,7 +100,7 @@ Re-running any command replaces those days instead of duplicating them
 ## Repository layout
 
 ```
-├── airflow/dags/          # Airflow DAGs (orchestration only)
+├── airflow/               # Docker image and DAGs (orchestration only)
 ├── dbt/                   # dbt project (staging → intermediate → marts)
 ├── docs/                  # Data contract and Architecture Decision Records (adr/)
 ├── scripts/               # API exploration, fixture download and developer helpers
@@ -104,7 +117,7 @@ Re-running any command replaces those days instead of duplicating them
 - [x] M0 — Project skeleton and tooling
 - [x] M1 — API exploration and data contract
 - [x] M2 — Ingestion (no Airflow) with tests
-- [ ] M3 — Docker Compose + Airflow ingestion DAG + backfill
+- [x] M3 — Docker Compose + Airflow ingestion DAG + backfill
 - [ ] M4 — dbt sources, staging models, tests and freshness
 - [ ] M5 — Weather source, intermediate and incremental marts, dbt docs
 - [ ] M6 — dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets

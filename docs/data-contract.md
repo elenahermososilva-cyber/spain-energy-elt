@@ -256,7 +256,8 @@ HTTP 400 with `{"error": true, "reason": "..."}` for invalid parameters. Fixture
 
 ## Open questions
 
-- Exact look-back window and refresh cadence for revisions (to be decided in M3).
+- How often to re-read older months to pick up late revisions (the daily run covers the last
+  week, see ADR 0002).
 - Exact date on which the spot price switched to 15-minute periods (not needed: intermediate
   models aggregate any sub-hourly price to hourly).
 - Whether REE ever returns `null` values (none observed so far): staging will not assume it can't.
