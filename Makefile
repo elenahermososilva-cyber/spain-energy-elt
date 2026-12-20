@@ -16,8 +16,8 @@ lint: ## Lint and check formatting (no changes)
 	uv run ruff check .
 	uv run ruff format --check .
 
-format: ## Auto-fix lint issues and format the code
-	uv run ruff check --fix .
+format: ## Auto-fix lint issues and format the code (`make lint` reports what is left)
+	uv run ruff check --fix --exit-zero .
 	uv run ruff format .
 
 test: ## Run the test suite
