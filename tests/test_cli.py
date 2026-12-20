@@ -5,7 +5,7 @@ from contextlib import nullcontext
 import pytest
 from typer.testing import CliRunner
 
-from energy_pipeline import cli
+from energy_pipeline import cli, jobs
 from energy_pipeline.clients.ree import ApiResponse
 
 runner = CliRunner()
@@ -28,9 +28,9 @@ def loaded(monkeypatch, tmp_path) -> list:
     monkeypatch.setenv("WAREHOUSE_PASSWORD", "test")
     monkeypatch.setenv("LANDING_ZONE_PATH", str(tmp_path))
     monkeypatch.setenv("REQUEST_PAUSE_SECONDS", "0")
-    monkeypatch.setattr(cli, "ReeClient", FakeReeClient)
-    monkeypatch.setattr(cli, "connect", lambda settings: nullcontext())
-    monkeypatch.setattr(cli, "load_raw", lambda conn, dataset, day, *args: days.append(day))
+    monkeypatch.setattr(jobs, "ReeClient", FakeReeClient)
+    monkeypatch.setattr(jobs, "connect", lambda settings: nullcontext())
+    monkeypatch.setattr(jobs, "load_raw", lambda conn, dataset, day, *args: days.append(day))
     return days
 
 

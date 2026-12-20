@@ -3,16 +3,12 @@
 import logging
 from datetime import datetime
 from enum import StrEnum
-from functools import partial
 from typing import Annotated
 
 import typer
 
-from energy_pipeline.clients.ree import ReeClient
-from energy_pipeline.config import IngestionSettings, WarehouseSettings
 from energy_pipeline.datasets import REE_DATASETS
-from energy_pipeline.loaders import connect, load_raw
-from energy_pipeline.pipeline import ingest
+from energy_pipeline.jobs import run_ree_ingestion
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -47,20 +43,9 @@ def ingest_command(
     if last_day < first_day:
         raise typer.BadParameter("--end must not be before --start")
 
-    settings = IngestionSettings()
-    selected = REE_DATASETS[dataset.value]
-    with ReeClient() as client, connect(WarehouseSettings()) as conn:
-        result = ingest(
-            selected,
-            first_day,
-            last_day,
-            client=client,
-            landing_root=settings.landing_zone_path,
-            load=partial(load_raw, conn, selected),
-            pause_seconds=settings.request_pause_seconds,
-        )
+    result = run_ree_ingestion(dataset.value, first_day, last_day)
 
     typer.echo(
-        f"{source.value}/{selected.name}: {len(result.loaded)} day(s) loaded, "
+        f"{source.value}/{dataset.value}: {len(result.loaded)} day(s) loaded, "
         f"{len(result.no_data)} without data"
     )
