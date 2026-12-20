@@ -3,7 +3,7 @@
 # and cmd.exe (Windows with GNU make).
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint format test test-cov pre-commit check
+.PHONY: help install lint format test test-integration test-cov db-up db-down ingest pre-commit check
 
 help: ## Show this help
 	@uv run python scripts/make_help.py Makefile
@@ -20,11 +20,27 @@ format: ## Auto-fix lint issues and format the code (`make lint` reports what is
 	uv run ruff check --fix --exit-zero .
 	uv run ruff format .
 
-test: ## Run the test suite
-	uv run pytest
+test: ## Run the unit tests (no network, no database)
+	uv run pytest -m "not integration"
 
-test-cov: ## Run the tests with a coverage report
+test-integration: db-up ## Run the tests that need the warehouse
+	uv run pytest -m integration
+
+test-cov: db-up ## Run all tests with a coverage report
 	uv run pytest --cov --cov-report=term-missing
+
+db-up: ## Start the Postgres warehouse (needs Docker and .env)
+	docker compose up -d --wait warehouse
+
+db-down: ## Stop the containers (data is kept in the Docker volume)
+	docker compose down
+
+# Usage: make ingest DATASET=prices START=2024-01-01 END=2024-01-07
+DATASET ?= demand
+END ?= $(START)
+
+ingest: db-up ## Ingest a REE dataset: DATASET=demand|prices|balance START= [END=]
+	uv run energy-pipeline ingest ree $(DATASET) --start $(START) --end $(END)
 
 pre-commit: ## Run every pre-commit hook on all files
 	uv run pre-commit run --all-files
