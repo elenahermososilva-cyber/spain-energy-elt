@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "status": "400",
+      "title": "Internal error",
+      "detail": "The requested data is currently unavailable. Please try again later.",
+      "description": "Request out of range. Max limit at hour level: 744 hours."
+    }
+  ]
+}
