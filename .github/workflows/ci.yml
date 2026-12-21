@@ -1,0 +1,94 @@
+# Continuous integration: every pull request and every push to main runs three independent jobs.
+# Nothing here needs a secret: the APIs are public and the warehouse is a throwaway service.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1" # fail if uv.lock does not match pyproject.toml
+
+jobs:
+  quality:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      # The same hooks as `git commit`: whitespace, line endings, YAML/TOML, ruff, uv.lock.
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
+      - run: uv run pytest -m "not integration" --cov --cov-report=term-missing
+
+  warehouse:
+    name: Warehouse tests and dbt
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: energy
+          POSTGRES_USER: energy
+          POSTGRES_PASSWORD: ci-throwaway # a service that lives as long as this job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U energy -d energy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      WAREHOUSE_HOST: 127.0.0.1
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_DB: energy
+      WAREHOUSE_USER: energy
+      WAREHOUSE_PASSWORD: ci-throwaway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      - name: Create the raw schema
+        run: uv run energy-pipeline init-db
+      - name: Loader tests against Postgres
+        run: uv run pytest -m integration
+      - name: Load the recorded API responses
+        run: uv run python scripts/load_fixtures.py
+      - run: uv run python scripts/run_dbt.py deps
+      - name: Build the dbt project (models and tests)
+        run: uv run python scripts/run_dbt.py build
+      - run: uv run python scripts/run_dbt.py source freshness
+      - name: Keep the dbt run results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dbt-run-results
+          path: |
+            dbt/energy/target/run_results.json
+            dbt/energy/target/manifest.json
+          if-no-files-found: ignore
+
+  airflow:
+    name: Airflow DAGs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      # Builds the Airflow image (with Cosmos and dbt) and checks that every DAG imports.
+      - run: make test-dags

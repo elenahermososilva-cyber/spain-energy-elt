@@ -51,3 +51,17 @@ def test_env_file_is_completed_without_touching_existing_values() -> None:
     assert values["WAREHOUSE_PASSWORD"] == "mine"
     assert len(values["AIRFLOW_JWT_SECRET"]) == 64
     assert load("init_env").complete(example, result) == result  # idempotent
+
+
+def test_every_fixture_to_load_in_ci_exists_and_demand_has_its_balance() -> None:
+    module = load("load_fixtures")
+
+    for _, _, filename in module.FIXTURES:
+        assert (module.FIXTURES_DIR / filename).is_file(), filename
+
+    days = {
+        table: {day for dataset, day, _ in module.FIXTURES if dataset.raw_table == table}
+        for table in ("ree_demand", "ree_balance")
+    }
+    # The dbt reconciliation test needs both datasets for every day.
+    assert days["ree_demand"] == days["ree_balance"]
