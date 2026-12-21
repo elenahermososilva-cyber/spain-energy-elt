@@ -1,6 +1,10 @@
-# The image only needs pyproject.toml, README.md and src/: ignore everything else.
+# The image only needs the Python package and what dbt needs to install its packages.
 *
 !pyproject.toml
 !README.md
 !src
+!airflow/dbt-requirements.txt
+!dbt/energy/dbt_project.yml
+!dbt/energy/packages.yml
+!dbt/energy/package-lock.yml
 **/__pycache__

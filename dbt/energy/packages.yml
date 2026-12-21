@@ -4,3 +4,8 @@ packages:
   # Maintained fork of calogica/dbt_expectations
   - package: metaplane/dbt_expectations
     version: [">=0.10.0", "<0.11.0"]
+  # Pulled in by dbt_expectations. Listed here too so that packages.yml names every package
+  # that gets installed: Cosmos runs dbt without package-lock.yml, and dbt then insists that
+  # the count of installed packages matches this file.
+  - package: godatadriven/dbt_date
+    version: [">=0.21.0", "<1.0.0"]
