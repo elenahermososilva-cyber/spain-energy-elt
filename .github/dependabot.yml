@@ -1,0 +1,16 @@
+# Weekly pull requests that bump what the project depends on. Each one runs the CI before
+# anyone looks at it, so an upgrade that breaks something is visible straight away.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /airflow
+    schedule:
+      interval: weekly
