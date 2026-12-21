@@ -114,7 +114,7 @@ pydantic==2.14.4
     #   metricflow
 pydantic-core==2.50.5
     # via pydantic
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
     # via
     #   dbt-common
     #   metricflow
