@@ -1,0 +1,630 @@
+{
+  "data": {
+    "type": "Electrical energy balance",
+    "id": "bal1",
+    "attributes": {
+      "title": "Electrical energy balance",
+      "last-update": "2025-01-28T16:56:22.000+01:00",
+      "description": "Electrical energy balance: Allocation of production units according to primary fuel."
+    },
+    "meta": {
+      "cache-control": {
+        "cache": "MISS"
+      }
+    }
+  },
+  "included": [
+    {
+      "type": "Renewable",
+      "id": "Renewable",
+      "attributes": {
+        "title": "Renewable",
+        "last-update": "2025-01-28T16:56:17.000+01:00",
+        "description": null,
+        "magnitude": null,
+        "content": [
+          {
+            "type": "Hydro",
+            "id": "10288",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Hydro",
+              "description": "10288",
+              "color": "#0090d1",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:17.000+01:00",
+              "values": [
+                {
+                  "value": 135463.14899999998,
+                  "percentage": 0.3131558323528407,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 135463.14899999998,
+              "total-percentage": 0.3131558323528407
+            }
+          },
+          {
+            "type": "Wind",
+            "id": "10291",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Wind",
+              "description": "10291",
+              "color": "#6fb114",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:19.000+01:00",
+              "values": [
+                {
+                  "value": 262548.21800000005,
+                  "percentage": 0.6069437064433303,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 262548.21800000005,
+              "total-percentage": 0.6069437064433303
+            }
+          },
+          {
+            "type": "Solar photovoltaic",
+            "id": "1458",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Solar photovoltaic",
+              "description": "1458",
+              "color": "#e48500",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:20.000+01:00",
+              "values": [
+                {
+                  "value": 22149.872,
+                  "percentage": 0.05120478634871305,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 22149.872,
+              "total-percentage": 0.05120478634871305
+            }
+          },
+          {
+            "type": "Thermal solar",
+            "id": "1459",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Thermal solar",
+              "description": "1459",
+              "color": "#ff0000",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:20.000+01:00",
+              "values": [
+                {
+                  "value": 167.318,
+                  "percentage": 0.00038679602492935265,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 167.318,
+              "total-percentage": 0.00038679602492935265
+            }
+          },
+          {
+            "type": "Biofuels",
+            "id": "10513",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Biofuels",
+              "description": "10513",
+              "color": "#9a5cbc",
+              "icon": null,
+              "type": null,
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:20.000+01:00",
+              "values": [
+                {
+                  "value": 10478.256,
+                  "percentage": 0.024223023039912854,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 10478.256,
+              "total-percentage": 0.024223023039912854
+            }
+          },
+          {
+            "type": "Other renewables",
+            "id": "10292",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Other renewables",
+              "description": "10292",
+              "color": "#8c5da2",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:20.000+01:00",
+              "values": [
+                {
+                  "value": 0.002,
+                  "percentage": 4.623483724755886e-09,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 0.002,
+              "total-percentage": 4.623483724755886e-09
+            }
+          },
+          {
+            "type": "Renewable waste",
+            "id": "10295",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Renewable waste",
+              "description": "10295",
+              "color": "#a0a0a0",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:21.000+01:00",
+              "values": [
+                {
+                  "value": 1767.434,
+                  "percentage": 0.004085851166790097,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 1767.434,
+              "total-percentage": 0.004085851166790097
+            }
+          },
+          {
+            "type": "Renewable generation",
+            "id": "10299",
+            "groupId": "Renewable",
+            "attributes": {
+              "title": "Renewable generation",
+              "description": "Renewable generation",
+              "color": "#666666",
+              "icon": null,
+              "type": "total",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:21.000+01:00",
+              "values": [
+                {
+                  "value": 432574.249,
+                  "percentage": 1,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 432574.249,
+              "total-percentage": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Non-renewable",
+      "id": "Non-renewable",
+      "attributes": {
+        "title": "Non-renewable",
+        "last-update": "2025-01-28T16:56:17.000+01:00",
+        "description": null,
+        "magnitude": null,
+        "content": [
+          {
+            "type": "Nuclear",
+            "id": "1446",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Nuclear",
+              "description": "1446",
+              "color": "#464394",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:17.000+01:00",
+              "values": [
+                {
+                  "value": 145627.024,
+                  "percentage": 0.4748554886058929,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 145627.024,
+              "total-percentage": 0.4748554886058929
+            }
+          },
+          {
+            "type": "Combined cycle",
+            "id": "1454",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Combined cycle",
+              "description": "1454",
+              "color": "#ffcc66",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:19.000+01:00",
+              "values": [
+                {
+                  "value": 93172.283,
+                  "percentage": 0.3038129102225664,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 93172.283,
+              "total-percentage": 0.3038129102225664
+            }
+          },
+          {
+            "type": "Coal",
+            "id": "10289",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Coal",
+              "description": "10289",
+              "color": "#993300",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:18.000+01:00",
+              "values": [
+                {
+                  "value": 7886.529,
+                  "percentage": 0.02571611695985454,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 7886.529,
+              "total-percentage": 0.02571611695985454
+            }
+          },
+          {
+            "type": "Cogeneration",
+            "id": "10293",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Cogeneration",
+              "description": "10293",
+              "color": "#cfa2ca",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:21.000+01:00",
+              "values": [
+                {
+                  "value": 56756.039,
+                  "percentage": 0.18506809993370538,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 56756.039,
+              "total-percentage": 0.18506809993370538
+            }
+          },
+          {
+            "type": "Non-renewable waste",
+            "id": "10294",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Non-renewable waste",
+              "description": "10294",
+              "color": "#666666",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": 3234.635,
+                  "percentage": 0.01054738427798073,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 3234.635,
+              "total-percentage": 0.01054738427798073
+            }
+          },
+          {
+            "type": "Non-renewable generation",
+            "id": "10298",
+            "groupId": "Non-renewable",
+            "attributes": {
+              "title": "Non-renewable generation",
+              "description": "Non-renewable generation",
+              "color": "#666666",
+              "icon": null,
+              "type": "total",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": 306676.51,
+                  "percentage": 1,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 306676.51,
+              "total-percentage": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Total",
+      "id": "Total",
+      "attributes": {
+        "title": "Total",
+        "last-update": "2025-01-28T16:56:22.000+01:00",
+        "description": null,
+        "magnitude": null,
+        "content": [
+          {
+            "type": "Total generation",
+            "id": "10296",
+            "groupId": "Total",
+            "attributes": {
+              "title": "Total generation",
+              "description": "10296",
+              "color": "#00608a",
+              "icon": null,
+              "type": "total",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": 739250.759,
+                  "percentage": 1,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 739250.759,
+              "total-percentage": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Almacenamiento",
+      "id": "Almacenamiento",
+      "attributes": {
+        "title": "Almacenamiento",
+        "last-update": "2025-01-28T16:56:17.000+01:00",
+        "description": null,
+        "magnitude": null,
+        "content": [
+          {
+            "type": "Pumping turbine",
+            "id": "1445",
+            "groupId": "Almacenamiento",
+            "attributes": {
+              "title": "Pumping turbine",
+              "description": "1445",
+              "color": "#007cf9",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:17.000+01:00",
+              "values": [
+                {
+                  "value": 10684.985,
+                  "percentage": 0.4589203043936537,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 10684.985,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Pumping consumption",
+            "id": "1472",
+            "groupId": "Almacenamiento",
+            "attributes": {
+              "title": "Pumping consumption",
+              "description": "1472",
+              "color": "#4f81bd",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": -12554.061,
+                  "percentage": 0.5391971533414878,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": -12554.061,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Battery delivery",
+            "id": "2180",
+            "groupId": "Almacenamiento",
+            "attributes": {
+              "title": "Battery delivery",
+              "description": "2180",
+              "color": "#03738b",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": 18.537,
+                  "percentage": 0.0007961644946198013,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 18.537,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Battery charging",
+            "id": "2181",
+            "groupId": "Almacenamiento",
+            "attributes": {
+              "title": "Battery charging",
+              "description": "2181",
+              "color": "#08b2ad",
+              "icon": null,
+              "type": "distinct",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": -25.294,
+                  "percentage": 0.0010863777702386176,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": -25.294,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Storage balance",
+            "id": "10483",
+            "groupId": "Almacenamiento",
+            "attributes": {
+              "title": "Storage balance",
+              "description": "Storage balance",
+              "color": "#123456",
+              "icon": null,
+              "type": "total",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": -1875.833,
+                  "percentage": 1,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": -1875.833,
+              "total-percentage": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "Demand",
+      "id": "Demand at busbars",
+      "attributes": {
+        "title": "Demand",
+        "last-update": "2025-01-28T16:56:22.000+01:00",
+        "description": "Corrected demand: After factoring in the influence of seasonal and working patterns",
+        "magnitude": null,
+        "content": [
+          {
+            "type": "Spanish peninsula - Balearic Islands link",
+            "id": "1473",
+            "groupId": "Demand at busbars",
+            "attributes": {
+              "title": "Spanish peninsula - Balearic Islands link",
+              "description": "1473",
+              "color": "#28b3da",
+              "icon": null,
+              "type": "export",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": -2654.77,
+                  "percentage": 0.33163288569216776,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": -2654.77,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Cross-border exchange balance",
+            "id": "1474",
+            "groupId": "Demand at busbars",
+            "attributes": {
+              "title": "Cross-border exchange balance",
+              "description": "1474",
+              "color": "#00608a",
+              "icon": null,
+              "type": null,
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": -5350.377,
+                  "percentage": 0.6683671143078321,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": -5350.377,
+              "total-percentage": 0
+            }
+          },
+          {
+            "type": "Demand at busbars",
+            "id": "10297",
+            "groupId": "Demand at busbars",
+            "attributes": {
+              "title": "Demand at busbars",
+              "description": "Demand at busbars",
+              "color": "#666666",
+              "icon": null,
+              "type": "total",
+              "magnitude": null,
+              "composite": false,
+              "last-update": "2025-01-28T16:56:22.000+01:00",
+              "values": [
+                {
+                  "value": 729369.779,
+                  "percentage": 1,
+                  "datetime": "2024-01-15T00:00:00.000+01:00"
+                }
+              ],
+              "total": 729369.779,
+              "total-percentage": 1
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

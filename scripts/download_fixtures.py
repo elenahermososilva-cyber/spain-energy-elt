@@ -108,7 +108,13 @@ def main() -> None:
         200,
     )
 
-    # REE balance (daily, peninsular): a day with coal, batteries and "other renewables"
+    # REE balance (daily, peninsular): a day with coal, batteries and "other renewables", and
+    # the day of the normal demand fixture (CI loads both so that every day has demand and balance)
+    save(
+        "ree_balance_2024-01-15.json",
+        ree_day("balance/balance-electrico", "2024-01-15", "day", PENINSULAR),
+        200,
+    )
     save(
         "ree_balance_2024-10-27.json",
         ree_day("balance/balance-electrico", "2024-10-27", "day", PENINSULAR),
