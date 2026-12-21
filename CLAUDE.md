@@ -36,7 +36,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - [x] M4 dbt sources + staging + tests + freshness
 - [x] M5 Weather source + intermediate + incremental marts + dbt docs
 - [x] M6 dbt orchestrated from Airflow (Cosmos), triggered by Assets
-- [ ] M7 CI with GitHub Actions
+- [x] M7 CI with GitHub Actions
 - [ ] M8 Showcase: diagram, ADRs, screenshots, dbt docs on GitHub Pages
 
 ### Useful commands

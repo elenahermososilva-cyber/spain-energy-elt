@@ -1,5 +1,7 @@
 # spain-energy-elt
 
+[![CI](https://github.com/elenahermososilva-cyber/spain-energy-elt/actions/workflows/ci.yml/badge.svg)](https://github.com/elenahermososilva-cyber/spain-energy-elt/actions/workflows/ci.yml)
+
 > **Status: work in progress** — built milestone by milestone (see [Roadmap](#roadmap)).
 
 Daily batch **ELT pipeline** for Spanish electricity data from Red Eléctrica
@@ -139,14 +141,29 @@ What is checked (over 120 tests):
   exactly as many hours of demand as the calendar says.
 - **Freshness**: `raw` tables are warned after 26 h and fail after 48 h without new data.
 
+## Continuous integration
+
+Every pull request and every push to `main` runs three independent jobs
+([ADR 0007](docs/adr/0007-continuous-integration.md)):
+
+| Job | What it checks |
+|---|---|
+| Lint and unit tests | The pre-commit hooks (whitespace, line endings, YAML/TOML, ruff, `uv.lock` in sync) and the unit tests with coverage |
+| Warehouse tests and dbt | On an empty Postgres: creates the `raw` schema, runs the loader tests, loads recorded API responses (a normal day, a 25-hour day, quarter-hourly prices) and runs `dbt build` and the freshness check |
+| Airflow DAGs | Builds the Airflow image (with dbt and Cosmos) and checks that every DAG imports and follows the rules |
+
+Nothing needs a secret, and the same commands run locally (`make check`, `make test-integration`,
+`make test-dags`). Dependabot proposes weekly updates of the actions, the Python packages and the
+Airflow image.
+
 ## Repository layout
 
 ```
+├── .github/               # CI workflow and Dependabot
 ├── airflow/               # Docker image and DAGs (orchestration only)
 ├── dbt/energy/            # dbt project (staging → intermediate → marts)
 ├── docs/                  # Data contract and Architecture Decision Records (adr/)
 ├── scripts/               # API exploration, fixture download and developer helpers
-├── sql/                   # Raw schema of the warehouse
 ├── src/energy_pipeline/   # Ingestion logic, unit-tested without Airflow
 ├── tests/                 # pytest suite (fixtures/ holds real API responses)
 ├── data/                  # Local landing zone (gitignored)
@@ -163,5 +180,5 @@ What is checked (over 120 tests):
 - [x] M4 — dbt sources, staging models, tests and freshness
 - [x] M5 — Weather source, intermediate and incremental marts, dbt docs
 - [x] M6 — dbt orchestrated from Airflow (Cosmos), triggered by Assets
-- [ ] M7 — CI with GitHub Actions
+- [x] M7 — CI with GitHub Actions
 - [ ] M8 — Showcase: diagrams, ADRs, screenshots, dbt docs on GitHub Pages
