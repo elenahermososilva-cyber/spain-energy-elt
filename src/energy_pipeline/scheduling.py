@@ -18,6 +18,12 @@ def ingestion_window(run_at: datetime, *, lookback_days: int) -> tuple[date, dat
     return target - timedelta(days=lookback_days), target
 
 
+def moment_of_run(logical_date: datetime | None, run_after: datetime) -> datetime:
+    """The moment a DAG run stands for. A run triggered by hand has no logical date (Airflow 3),
+    so it is the moment it was triggered."""
+    return logical_date or run_after
+
+
 def window_for_run(run_at: datetime, run_type: str) -> tuple[date, date]:
     """Days to ingest for a DAG run. A backfill covers every day itself, so it does not
     repeat the look-back of the previous week in each run."""

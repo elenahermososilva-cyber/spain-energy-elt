@@ -6,11 +6,12 @@ Orchestration only: the logic lives in the ``energy_pipeline`` package.
 from datetime import timedelta
 
 import pendulum
-from airflow.sdk import CronTriggerTimetable, dag, get_current_context, task
+from airflow.sdk import Asset, CronTriggerTimetable, dag, get_current_context, task
 
+from energy_pipeline.assets import asset_uri
 from energy_pipeline.datasets import REE_DATASETS
 from energy_pipeline.jobs import run_ree_ingestion
-from energy_pipeline.scheduling import require_data, window_for_run
+from energy_pipeline.scheduling import moment_of_run, require_data, window_for_run
 
 TIMEZONE = "Europe/Madrid"
 
@@ -19,7 +20,9 @@ TIMEZONE = "Europe/Madrid"
 def ingest_dataset(dataset_name: str) -> int:
     """Ingest the days that correspond to this run. Returns the number of days loaded."""
     context = get_current_context()
-    start, end = window_for_run(context["logical_date"], context["dag_run"].run_type)
+    dag_run = context["dag_run"]
+    run_at = moment_of_run(dag_run.logical_date, dag_run.run_after)
+    start, end = window_for_run(run_at, dag_run.run_type)
     result = run_ree_ingestion(dataset_name, start, end)
     require_data(result, end)
     return len(result.loaded)
@@ -35,8 +38,10 @@ def ingest_dataset(dataset_name: str) -> int:
 )
 def ingest_ree() -> None:
     # One independent task per dataset: a failure in one does not block the others.
-    for name in REE_DATASETS:
-        ingest_dataset.override(task_id=name)(name)
+    for name, dataset in REE_DATASETS.items():
+        # The outlet announces "this raw table was updated": it is what triggers dbt.
+        asset = Asset(name=dataset.raw_table, uri=asset_uri(dataset))
+        ingest_dataset.override(task_id=name, outlets=[asset])(name)
 
 
 ingest_ree()

@@ -25,8 +25,15 @@ x-airflow-common: &airflow-common
     WAREHOUSE_USER: ${WAREHOUSE_USER:-energy}
     WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?run make env}
     LANDING_ZONE_PATH: /opt/airflow/data/raw
+    # dbt (its own virtual environment, /opt/dbt_venv). The project is mounted read-only, so
+    # whatever dbt writes goes to /tmp; the packages were installed when the image was built.
+    DBT_PROJECT_DIR: /opt/airflow/dbt/energy
+    DBT_PROFILES_DIR: /opt/airflow/dbt/energy
+    DBT_TARGET_PATH: /tmp/dbt/target
+    DBT_LOG_PATH: /tmp/dbt/logs
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
+    - ./dbt/energy:/opt/airflow/dbt/energy:ro
     - ./data:/opt/airflow/data
     - airflow-logs:/opt/airflow/logs
 
@@ -144,8 +151,15 @@ services:
     image: spain-energy-elt/airflow-test:3.4.1
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      DBT_PROJECT_DIR: /opt/airflow/dbt/energy
+      DBT_PROFILES_DIR: /opt/airflow/dbt/energy
+      DBT_TARGET_PATH: /tmp/dbt/target
+      DBT_LOG_PATH: /tmp/dbt/logs
+      WAREHOUSE_PASSWORD: not-used-by-the-tests
+      AIRFLOW__COSMOS__ENABLE_CACHE: "False" # there is no metadata database to keep it in
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
+      - ./dbt/energy:/opt/airflow/dbt/energy:ro
       - ./tests:/opt/airflow/tests:ro
     # "python -m": the image entrypoint treats other commands as airflow subcommands.
     command: python -m pytest -p no:cacheprovider /opt/airflow/tests/test_dag_integrity.py

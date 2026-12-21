@@ -44,3 +44,29 @@ def test_weather_dag_runs_one_at_a_time_to_respect_the_api_limits(dagbag) -> Non
     assert dag.task_ids == ["weather"]
     assert dag.max_active_runs == 1
     assert not dag.catchup
+
+
+def test_dbt_dag_waits_for_every_raw_table(dagbag) -> None:
+    dag = dagbag.dags["dbt_build"]
+
+    ingested = {
+        outlet.name
+        for name in ("ingest_ree", "ingest_weather")
+        for task in dagbag.dags[name].tasks
+        for outlet in task.outlets
+    }
+
+    assert ingested == {"ree_demand", "ree_prices", "ree_balance", "open_meteo_weather"}
+    assert dag.max_active_runs == 1
+    assert not dag.catchup
+
+
+def test_dbt_dag_follows_the_model_dependencies(dagbag) -> None:
+    dag = dagbag.dags["dbt_build"]
+
+    mart = dag.get_task("dbt.fct_energy_daily.run")
+    staging = dag.get_task("dbt.stg_ree__demand.test")
+
+    assert "dbt.int_energy_hourly_joined.test" in mart.upstream_task_ids
+    assert "dbt.stg_ree__demand.run" in staging.upstream_task_ids
+    assert dag.get_task("dbt_source_freshness").upstream_task_ids

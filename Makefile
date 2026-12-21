@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help install env lint format test test-integration test-cov test-dags \
-	db-up up down ps logs backfill ingest dbt-deps dbt-build dbt-test dbt-freshness dbt-docs dbt-docs-serve \
+	db-up up down ps logs backfill ingest dbt-deps dbt-build dbt-test dbt-freshness dbt-full-refresh dbt-docs dbt-docs-serve dbt-requirements \
 	pre-commit check
 
 help: ## Show this help
@@ -75,11 +75,17 @@ dbt-deps: ## Install the dbt packages (dbt_utils, dbt_expectations)
 dbt-build: db-up dbt-deps ## Run the dbt models and their tests
 	uv run python scripts/run_dbt.py build
 
+dbt-full-refresh: db-up dbt-deps ## Rebuild the incremental marts from scratch (after loading history)
+	uv run python scripts/run_dbt.py build --full-refresh
+
 dbt-test: db-up dbt-deps ## Run only the dbt tests
 	uv run python scripts/run_dbt.py test
 
 dbt-freshness: db-up dbt-deps ## Check that the raw tables are recent
 	uv run python scripts/run_dbt.py source freshness
+
+dbt-requirements: ## Regenerate airflow/dbt-requirements.txt (the dbt versions inside the Airflow image) from uv.lock
+	uv export --only-group dbt --no-hashes --no-emit-project -o airflow/dbt-requirements.txt
 
 dbt-docs: dbt-deps ## Generate the dbt documentation (docs and lineage graph)
 	uv run python scripts/run_dbt.py docs generate
