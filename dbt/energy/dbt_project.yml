@@ -10,6 +10,9 @@ seed-paths: ["seeds"]
 analysis-paths: ["analyses"]
 
 clean-targets: ["target", "dbt_packages"]
+# Locally the packages live next to the project; the Airflow image installs them at build time
+# in another folder (DBT_PACKAGES_INSTALL_PATH) because the project is mounted read-only.
+packages-install-path: "{{ env_var('DBT_PACKAGES_INSTALL_PATH', 'dbt_packages') }}"
 
 models:
   energy:

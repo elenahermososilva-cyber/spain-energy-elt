@@ -5,7 +5,12 @@ from datetime import UTC, date, datetime
 import pytest
 
 from energy_pipeline.pipeline import IngestionResult
-from energy_pipeline.scheduling import ingestion_window, require_data, window_for_run
+from energy_pipeline.scheduling import (
+    ingestion_window,
+    moment_of_run,
+    require_data,
+    window_for_run,
+)
 
 
 def test_a_run_targets_two_days_before_and_looks_back() -> None:
@@ -39,3 +44,11 @@ def test_a_backfill_run_ingests_only_its_own_day() -> None:
 
     assert window_for_run(run_at, "scheduled") == (date(2024, 2, 23), date(2024, 3, 1))
     assert window_for_run(run_at, "backfill") == (date(2024, 3, 1), date(2024, 3, 1))
+
+
+def test_a_manual_run_without_logical_date_uses_the_moment_it_was_triggered() -> None:
+    triggered = datetime(2024, 3, 3, 9, 0, tzinfo=UTC)
+    logical = datetime(2024, 3, 3, 12, 0, tzinfo=UTC)
+
+    assert moment_of_run(None, triggered) == triggered
+    assert moment_of_run(logical, triggered) == logical

@@ -77,9 +77,11 @@ make help      # list every available command
 ```bash
 make up        # builds the image and starts Airflow + warehouse (needs ~4 GB for Docker)
 # UI: http://localhost:8080 (user and password: AIRFLOW_ADMIN_* in .env)
-# Switch on the `ingest_ree` DAG: it runs daily at 12:00 Europe/Madrid
+# Switch on the `ingest_ree`, `ingest_weather` and `dbt_build` DAGs
+# (ingestion runs daily at 12:00 and 12:30 Europe/Madrid; dbt follows by itself)
 make backfill FROM=2025-01-01 TO=2025-01-31                      # REE history
 make backfill DAG=ingest_weather FROM=2025-01-01 TO=2025-01-31   # weather history
+make dbt-full-refresh                                            # rebuild the marts after loading history
 make down      # stop (data is kept)
 ```
 
@@ -87,6 +89,12 @@ Each daily run ingests the day published two days earlier and re-reads the previ
 pick up revisions ([ADR 0002](docs/adr/0002-airflow-localexecutor-and-ingestion-schedule.md)).
 The weather API has strict usage limits, so its history is loaded one day at a time
 ([ADR 0004](docs/adr/0004-weather-ingestion.md)).
+
+dbt is not on a clock: every ingestion task declares the raw table it updates as an Airflow
+*Asset*, and `dbt_build` is scheduled on all four of them, so it starts once REE and Open-Meteo
+have both delivered. [Cosmos](https://astronomer.github.io/astronomer-cosmos/) renders the dbt
+project as one Airflow task per seed and model, each followed by its tests
+([ADR 0006](docs/adr/0006-dbt-in-airflow-with-assets-and-cosmos.md)).
 
 ### Run the ingestion without Airflow
 
@@ -154,6 +162,6 @@ What is checked (over 120 tests):
 - [x] M3 — Docker Compose + Airflow ingestion DAG + backfill
 - [x] M4 — dbt sources, staging models, tests and freshness
 - [x] M5 — Weather source, intermediate and incremental marts, dbt docs
-- [ ] M6 — dbt orchestrated from Airflow (Bash → Cosmos), triggered by Assets
+- [x] M6 — dbt orchestrated from Airflow (Cosmos), triggered by Assets
 - [ ] M7 — CI with GitHub Actions
 - [ ] M8 — Showcase: diagrams, ADRs, screenshots, dbt docs on GitHub Pages
