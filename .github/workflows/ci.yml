@@ -31,6 +31,15 @@ jobs:
       # The same hooks as `git commit`: whitespace, line endings, YAML/TOML, ruff, uv.lock.
       - run: uv run pre-commit run --all-files --show-diff-on-failure
       - run: uv run pytest -m "not integration" --cov --cov-report=term-missing
+      # airflow/dbt-requirements.txt is generated from uv.lock: editing it by hand (or letting a
+      # bot bump a single line) would put other dbt versions in the image than the ones tested here.
+      - name: Check that airflow/dbt-requirements.txt matches uv.lock
+        run: |
+          uv export --only-group dbt --no-hashes --no-emit-project -o airflow/dbt-requirements.txt
+          git diff --exit-code airflow/dbt-requirements.txt || {
+            echo "::error::airflow/dbt-requirements.txt is out of sync with uv.lock. Run 'make dbt-requirements'."
+            exit 1
+          }
 
   warehouse:
     name: Warehouse tests and dbt

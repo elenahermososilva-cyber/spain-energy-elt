@@ -55,3 +55,18 @@ Other choices:
   that reason.
 - The job and its setup must be kept in line with the local commands (the loader script is
   the only CI-only piece).
+
+## Addendum (after M8): the generated requirements file
+
+`airflow/dbt-requirements.txt` is generated from `uv.lock` (`make dbt-requirements`) and tells
+the Airflow image which dbt versions to install. Dependabot's first five pull requests edited
+that file line by line (python-dateutil, pathspec, mashumaro, more-itertools, agate); all five
+failed in the *Airflow DAGs* job with `ResolutionImpossible`, because the new versions conflict
+with the limits dbt declares. The job did its work, but the cause was a bot editing a file that
+is not a source of truth. Two changes:
+
+- `dependabot.yml` excludes the file, so dependencies are bumped in `pyproject.toml` and
+  `uv.lock` only.
+- The *Lint and unit tests* job regenerates the file and fails if it differs from the committed
+  one, with a message that says what to run. This also catches a forgotten
+  `make dbt-requirements` after a manual upgrade.
