@@ -10,6 +10,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Generated from uv.lock by `make dbt-requirements`: it must follow the lockfile, never be
+    # bumped line by line (each such pull request fails to resolve in the Airflow image).
+    exclude-paths:
+      - "airflow/dbt-requirements.txt"
   - package-ecosystem: docker
     directory: /airflow
     schedule:
