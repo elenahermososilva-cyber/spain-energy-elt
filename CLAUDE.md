@@ -37,7 +37,7 @@ API → ingestion (Python in `src/energy_pipeline/`) → landing zone `data/raw/
 - [x] M5 Weather source + intermediate + incremental marts + dbt docs
 - [x] M6 dbt orchestrated from Airflow (Cosmos), triggered by Assets
 - [x] M7 CI with GitHub Actions
-- [ ] M8 Showcase: diagram, ADRs, screenshots, dbt docs on GitHub Pages
+- [x] M8 Showcase: diagram, ADRs, screenshots, dbt docs on GitHub Pages
 
 ### Useful commands
 Run `make help` for the full list. On Windows, GNU make runs recipes with cmd.exe, so Makefile recipes must stay shell-agnostic (only `uv run ...`).

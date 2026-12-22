@@ -2,7 +2,11 @@
 
 [![CI](https://github.com/elenahermososilva-cyber/spain-energy-elt/actions/workflows/ci.yml/badge.svg)](https://github.com/elenahermososilva-cyber/spain-energy-elt/actions/workflows/ci.yml)
 
-> **Status: work in progress** — built milestone by milestone (see [Roadmap](#roadmap)).
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Airflow 3](https://img.shields.io/badge/airflow-3-017CEE?logo=apacheairflow&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt-core-FF694B?logo=dbt&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/postgres-17-4169E1?logo=postgresql&logoColor=white)
+[![dbt docs](https://img.shields.io/badge/dbt_docs-live-FF694B)](https://elenahermososilva-cyber.github.io/spain-energy-elt/)
 
 Daily batch **ELT pipeline** for Spanish electricity data from Red Eléctrica
 ([REData API](https://www.ree.es/es/datos/apidatos)): demand, generation by technology and
@@ -13,6 +17,49 @@ Orchestrated with **Apache Airflow**, modelled with **dbt** on a **PostgreSQL** 
 
 > How much does renewable generation weigh in the Spanish electricity mix, and how does it
 > relate to electricity prices and to demand depending on the weather?
+
+## What the data says
+
+Two years of Spanish electricity (2025-01-01 to 2026-12-19, 725 days in the marts) answer the
+question with three findings. Each one is a query in
+[`dbt/energy/analyses/`](dbt/energy/analyses/) over the marts.
+
+**1. The more renewable the day, the cheaper the electricity.** Days with less than half of
+their energy from renewables cost 5 to 8 times more than days above 70%.
+
+```mermaid
+xychart-beta
+    title "Average spot price by renewable share of the day (EUR/MWh)"
+    x-axis ["30-40%", "40-50%", "50-60%", "60-70%", "70-80%"]
+    y-axis "EUR/MWh" 0 --> 200
+    bar [184.5, 137.4, 91.5, 45.7, 23.6]
+```
+
+Days per band: 23, 84, 333, 254 and 31
+([`renewable_share_vs_price`](dbt/energy/analyses/renewable_share_vs_price.sql)).
+
+**2. Demand follows temperature in a U shape.** On working days, demand is lowest at 15-20 °C
+and rises about 17% at 5-10 °C and about 20% above 30 °C, because of heating and air
+conditioning. Weekends sit about 14% lower at every temperature.
+
+```mermaid
+xychart-beta
+    title "Average daily demand on working days by temperature (GWh)"
+    x-axis ["5-10 °C", "10-15 °C", "15-20 °C", "20-25 °C", "25-30 °C", "30+ °C"]
+    y-axis "GWh per day" 500 --> 800
+    bar [737, 686, 631, 674, 745, 758]
+```
+
+Days per band: 85, 135, 93, 77, 110 and 9; the 4 days below 5 °C are left out
+([`demand_vs_temperature`](dbt/energy/analyses/demand_vs_temperature.sql)).
+
+**3. The renewable share alone does not set the price.** The share was the same in 2025 and
+2026 (57.7% and 57.6%) but the average price went from 65.5 to 97.0 EUR/MWh, a 48% rise. Gas
+prices, the interconnections and the weather in other countries move it too
+([`renewable_share_and_price_by_year`](dbt/energy/analyses/renewable_share_and_price_by_year.sql)).
+
+These are correlations over daily averages, not causal estimates: a windy day lowers the price
+and raises the renewable share at once.
 
 ## Architecture
 
@@ -39,6 +86,33 @@ flowchart LR
 - **Orchestrate**: Airflow runs the daily ingestion and triggers dbt through data-aware
   scheduling (Assets).
 
+More detail (layers, failure handling, time zones, quality gates) in
+**[docs/architecture.md](docs/architecture.md)**; every design decision has an
+[ADR](docs/adr/README.md).
+
+### What it looks like
+
+The three DAGs. `dbt_build` has no schedule: it waits for the four raw tables to be updated
+(here, 3 of 4).
+
+![Airflow DAG list](docs/images/airflow-dags.png)
+
+`dbt_build` as Cosmos renders it: one task per seed and model, each followed by its tests, and
+the freshness check at the end.
+
+![dbt_build graph](docs/images/airflow-dbt-build.png)
+
+Loading history is a backfill: one run per day of `ingest_ree`, safe to repeat because loads
+are idempotent.
+
+![ingest_ree runs](docs/images/airflow-runs.png)
+
+The dbt lineage graph, from the raw tables to the marts, with the tests and analyses that hang
+from them. The [live dbt documentation](https://elenahermososilva-cyber.github.io/spain-energy-elt/)
+has the same graph for every model.
+
+![dbt lineage](docs/images/dbt-lineage.png)
+
 ## Data sources
 
 | Dataset | Source | Grain |
@@ -53,13 +127,14 @@ Fields, units, time zones, latency, revisions and API quirks (DST days, quarter-
 
 ## Tech stack
 
-| Area | Tools |
-|---|---|
-| Language & tooling | Python 3.12, uv, ruff, pytest, pre-commit |
-| Orchestration | Apache Airflow 3 (Docker Compose, LocalExecutor) |
-| Warehouse | PostgreSQL |
-| Transformation | dbt-core, dbt-postgres, dbt_utils, dbt-expectations |
-| CI | GitHub Actions |
+| Area | Tools | Why |
+|---|---|---|
+| Language & tooling | Python 3.12, uv, ruff, pytest, pre-commit | One lockfile (`uv.lock`) makes installs identical locally and in CI |
+| Orchestration | Apache Airflow 3 (Docker Compose, LocalExecutor) | Assets schedule dbt by data, not by clock ([ADR 0002](docs/adr/0002-airflow-localexecutor-and-ingestion-schedule.md), [0006](docs/adr/0006-dbt-in-airflow-with-assets-and-cosmos.md)) |
+| Warehouse | PostgreSQL 17 | Enough for this volume, free and identical in CI |
+| Transformation | dbt-core, dbt-postgres, dbt_utils, dbt-expectations | Tested SQL with lineage and generated documentation |
+| dbt in Airflow | Astronomer Cosmos | One Airflow task per model, so a failure is retried at model level |
+| CI/CD | GitHub Actions, Dependabot, GitHub Pages | Required checks on every PR; docs published from `main` ([ADR 0007](docs/adr/0007-continuous-integration.md), [0008](docs/adr/0008-dbt-docs-on-github-pages.md)) |
 
 ## Getting started
 
@@ -162,7 +237,7 @@ Airflow image.
 ├── .github/               # CI workflow and Dependabot
 ├── airflow/               # Docker image and DAGs (orchestration only)
 ├── dbt/energy/            # dbt project (staging → intermediate → marts)
-├── docs/                  # Data contract and Architecture Decision Records (adr/)
+├── docs/                  # Architecture, data contract, ADRs (adr/) and screenshots (images/)
 ├── scripts/               # API exploration, fixture download and developer helpers
 ├── src/energy_pipeline/   # Ingestion logic, unit-tested without Airflow
 ├── tests/                 # pytest suite (fixtures/ holds real API responses)
@@ -170,6 +245,19 @@ Airflow image.
 ├── Makefile               # Developer shortcuts
 └── pyproject.toml         # Project metadata, dependencies and tool config
 ```
+
+## What I would do next
+
+- **Alerting**: failures are visible in Airflow but nobody is notified; an `on_failure_callback`
+  to Slack or email would close that gap.
+- **A consumption layer**: the marts are queried with SQL; a dashboard (Metabase or Streamlit)
+  would make the findings above explorable.
+- **A cloud warehouse**: the same dbt project on a managed warehouse, with the landing zone in
+  object storage instead of local files, and infrastructure as code.
+- **Intraday freshness**: ingest several times a day instead of once and measure how late each
+  dataset really arrives, to decide with evidence whether streaming is worth its complexity.
+- **Data contracts in dbt**: enforce column types and constraints on the marts so a breaking
+  change fails in CI instead of in a dashboard.
 
 ## Roadmap
 
@@ -181,4 +269,4 @@ Airflow image.
 - [x] M5 — Weather source, intermediate and incremental marts, dbt docs
 - [x] M6 — dbt orchestrated from Airflow (Cosmos), triggered by Assets
 - [x] M7 — CI with GitHub Actions
-- [ ] M8 — Showcase: diagrams, ADRs, screenshots, dbt docs on GitHub Pages
+- [x] M8 — Showcase: diagrams, ADRs, screenshots, dbt docs on GitHub Pages
