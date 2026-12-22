@@ -1,0 +1,86 @@
+# Publishes the dbt documentation (model descriptions, columns and lineage graph) on GitHub Pages.
+# The site is built from the recorded API responses, like the CI warehouse job: the documentation
+# describes the structure of the project, so it does not need real data (ADR 0008).
+name: dbt docs
+
+on:
+  pull_request:
+    paths:
+      - "dbt/**"
+      - "scripts/**"
+      - ".github/workflows/docs.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a deployment half way: a new run waits for the one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  build:
+    name: Build dbt docs
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: energy
+          POSTGRES_USER: energy
+          POSTGRES_PASSWORD: ci-throwaway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U energy -d energy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      WAREHOUSE_HOST: 127.0.0.1
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_DB: energy
+      WAREHOUSE_USER: energy
+      WAREHOUSE_PASSWORD: ci-throwaway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync
+      - run: uv run energy-pipeline init-db
+      - run: uv run python scripts/load_fixtures.py
+      # `docs generate` asks the database for the column types, so the models must exist.
+      - run: uv run python scripts/run_dbt.py deps
+      - run: uv run python scripts/run_dbt.py build
+      - run: uv run python scripts/run_dbt.py docs generate
+      # The site is just these three files.
+      - name: Collect the static site
+        run: |
+          mkdir site
+          cp dbt/energy/target/index.html dbt/energy/target/manifest.json dbt/energy/target/catalog.json site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    # Pull requests only prove that the site builds; nothing is published from them.
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish the artifact
+      id-token: write # prove to Pages that the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
